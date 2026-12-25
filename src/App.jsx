@@ -4,7 +4,7 @@ const ChatAssistant = lazy(() => import("./ChatAssistant"));
 const BudgetsPage = lazy(() => import("./WorkspacePages").then((module) => ({ default: module.BudgetsPage })));
 const GroupSplitPage = lazy(() => import("./WorkspacePages").then((module) => ({ default: module.GroupSplitPage })));
 import { supabase } from "./supabaseClient";
-import { isCurrentMonthExpense } from "./finance.js";
+import { getMonthlySpendingInsights } from "./finance.js";
 import {
   ArrowDownLeft, ArrowUpRight, Bell, ChevronDown, CircleHelp,
   CreditCard, LayoutDashboard, Plus, Search, Settings2, Sparkles,
@@ -166,7 +166,11 @@ export default function App() {
     if (!authUser) localStorage.setItem("opesora-budget", String(budget));
   }, [budget, authUser]);
 
-  const spent = useMemo(() => expenses.filter((item) => isCurrentMonthExpense(item)).reduce((sum, item) => sum + Number(item.amount), 0), [expenses]);
+  const monthlyInsights = useMemo(() => getMonthlySpendingInsights(expenses), [expenses]);
+  const spent = monthlyInsights.spent;
+  const categoryInsights = monthlyInsights.categories;
+  const topCategory = categoryInsights[0] || null;
+  const { daysElapsed, daysInMonth, averageDailySpend, projectedMonthSpend } = monthlyInsights;
   const daysRemaining = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate() - new Date().getDate() + 1;
   const safeToday = Math.max(0, Math.floor((budget - spent) / daysRemaining));
   const todayLabel = new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long" }).format(new Date()).toUpperCase() + " · YOUR MONEY CHECK-IN";
@@ -298,6 +302,20 @@ export default function App() {
         </> : <>          <section className="hero-card"><div className="hero-copy"><div className="hero-label"><Wallet size={15}/> SAFE TO SPEND TODAY</div><div className="hero-amount">{money(safeToday)}</div><p>A simple daily guide based on your remaining monthly budget.</p><div className="hero-foot"><span><span className="pulse-dot"/> You're in control</span><span>Monthly plan <b>{money(budget)}</b></span></div></div><div className="hero-art" aria-hidden="true"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="coin coin-back">₹</div><div className="coin coin-front">₹</div><div className="art-spark">✳</div></div></section>
 
           <section className="stats-grid"><article className="stat-card"><div className="stat-top"><span>Total spent</span><span className="stat-icon peach"><ArrowUpRight size={17}/></span></div><strong>{money(spent)}</strong><small>Across {expenses.length} recorded expenses</small></article><article className="stat-card"><div className="stat-top"><span>Budget remaining</span><span className="stat-icon mint"><PiggyBank size={17}/></span></div><strong>{money(Math.max(0, budget - spent))}</strong><small>Of {money(budget)} monthly budget</small></article><article className="stat-card"><div className="stat-top"><span>Budget used</span><span className="stat-icon lilac"><TrendingUp size={17}/></span></div><strong>{budget ? Math.min(100, Math.round(spent / budget * 100)) : 0}%</strong><div className="progress-track"><div className="progress-fill" style={{ width: `${Math.min(100, spent / budget * 100)}%` }}/></div></article></section>
+
+          <section className="spending-insights" aria-labelledby="spending-insights-title">
+            <div className="insights-heading"><div><span className="eyebrow">YOUR MONTH, DECODED</span><h2 id="spending-insights-title">Spending insights</h2><p>Patterns from your recorded expenses this month.</p></div><span className="insights-period">{daysElapsed} of {daysInMonth} days elapsed</span></div>
+            <div className="insights-metrics">
+              <article className="insight-metric"><span>Average per day</span><strong>{money(averageDailySpend)}</strong><small>Month-to-date average</small></article>
+              <article className="insight-metric"><span>Month-end estimate</span><strong>{money(projectedMonthSpend)}</strong><small>At your current daily pace</small></article>
+              <article className="insight-metric"><span>Top category</span><strong>{topCategory?.category || "—"}</strong><small>{topCategory ? money(topCategory.amount) + " recorded" : "Add expenses to see a pattern"}</small></article>
+            </div>
+            <div className="insights-category-panel">
+              <div className="insights-category-heading"><b>Where it’s going</b><span>{money(spent)} total this month</span></div>
+              {categoryInsights.length ? <div className="insights-category-list">{categoryInsights.map(({category,amount}) => <div className="insight-category" key={category}><div><span>{category}</span><b>{money(amount)}</b></div><div className="insight-track"><span style={{width: (spent ? amount / spent * 100 : 0) + "%"}}/></div></div>)}</div> : <div className="insights-empty">Your category breakdown will appear after you record an expense.</div>}
+            </div>
+            <p className="insights-footnote">Estimates use only expenses recorded in Opesora; they are not bank statements or guaranteed forecasts.</p>
+          </section>
 
           <section className="content-grid"><article className="panel transactions-panel"><div className="panel-heading"><div><h2>Recent activity</h2><p>Your latest money moves</p></div><button className="text-button" onClick={() => setActiveNav("Transactions")}>View all <ArrowUpRight size={14}/></button></div><div className="search-box"><Search size={16}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search expenses"/></div><div className="transaction-list">{filtered.length ? filtered.slice(0, 5).map((item) => <div className="transaction" key={item.id}><div className="transaction-emoji">{item.icon}</div><div className="transaction-info"><b>{item.title}</b><span>{item.category} · {item.date}</span></div><strong>-{money(item.amount)}</strong></div>) : <div className="empty-state">No matching expenses yet.</div>}</div></article>
           <article className="panel budget-panel"><div className="panel-heading"><div><h2>Monthly budget</h2><p>A plan, not a restriction</p></div><span className="budget-symbol"><Target size={18}/></span></div><div className="budget-number">{money(budget)}</div><div className="budget-caption">Your monthly spending limit</div><div className="budget-bar"><div style={{ width: `${Math.min(100, spent / budget * 100)}%` }}/></div><div className="budget-legend"><span><i className="legend-spent"/> Spent <b>{money(spent)}</b></span><span><i className="legend-left"/> Left <b>{money(Math.max(0, budget-spent))}</b></span></div><label className="budget-edit">Adjust budget<input type="number" min="1" value={budget} onChange={(e) => setBudget(Math.max(1, Number(e.target.value)))} onBlur={saveBudget}/></label></article></section>

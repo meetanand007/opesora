@@ -68,3 +68,29 @@ export function calculateGroupBalances(rows = [], shares = []) {
     }))
     .sort((a, b) => a.person_name.localeCompare(b.person_name));
 }
+
+
+export function getMonthlySpendingInsights(expenses = [], now = new Date()) {
+  const currentMonthExpenses = (expenses || []).filter((item) => isCurrentMonthExpense(item, now));
+  const spent = currentMonthExpenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  const categoryTotals = currentMonthExpenses.reduce((totals, item) => {
+    const category = String(item.category || "Other");
+    totals[category] = (totals[category] || 0) + Number(item.amount || 0);
+    return totals;
+  }, {});
+  const categories = Object.entries(categoryTotals)
+    .map(([category, amount]) => ({ category, amount }))
+    .sort((a, b) => b.amount - a.amount || a.category.localeCompare(b.category));
+  const daysElapsed = now.getDate();
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const averageDailySpend = spent / Math.max(1, daysElapsed);
+
+  return {
+    spent,
+    categories,
+    daysElapsed,
+    daysInMonth,
+    averageDailySpend,
+    projectedMonthSpend: averageDailySpend * daysInMonth,
+  };
+}

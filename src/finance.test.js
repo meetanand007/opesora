@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { splitEqualAmount, isCurrentMonthExpense, calculateGroupBalances } from "./finance.js";
+import { splitEqualAmount, isCurrentMonthExpense, calculateGroupBalances, getMonthlySpendingInsights } from "./finance.js";
 
 test("splits ₹100 across three people without losing paise", () => {
   const shares = splitEqualAmount(100, ["Aarav", "Diya", "You"], "Aarav");
@@ -71,4 +71,35 @@ test("settled shares clear the debtor and reduce the payer's receivable", () => 
     { person_name: "Diya", net_balance: 0 },
     { person_name: "You", net_balance: -30 },
   ]);
+});
+
+
+test("monthly spending insights include only this month and rank categories", async () => {
+  const now = new Date(2026, 11, 10);
+  const insights = getMonthlySpendingInsights([
+    { amount: 120, category: "Food", expenseDate: "2026-12-02" },
+    { amount: 80, category: "Travel", expenseDate: "2026-12-03" },
+    { amount: 30, category: "Food", expenseDate: "2026-12-09" },
+    { amount: 500, category: "Shopping", expenseDate: "2026-11-30" },
+  ], now);
+
+  assert.equal(insights.spent, 230);
+  assert.deepEqual(insights.categories, [
+    { category: "Food", amount: 150 },
+    { category: "Travel", amount: 80 },
+  ]);
+  assert.equal(insights.daysElapsed, 10);
+  assert.equal(insights.daysInMonth, 31);
+  assert.equal(insights.averageDailySpend, 23);
+  assert.equal(insights.projectedMonthSpend, 713);
+});
+
+test("monthly spending insights handle an empty month without NaN", async () => {
+  const { getMonthlySpendingInsights } = await import("./finance.js");
+  const insights = getMonthlySpendingInsights([], new Date(2027, 1, 1));
+  assert.equal(insights.spent, 0);
+  assert.deepEqual(insights.categories, []);
+  assert.equal(insights.averageDailySpend, 0);
+  assert.equal(insights.projectedMonthSpend, 0);
+  assert.equal(insights.daysInMonth, 28);
 });
