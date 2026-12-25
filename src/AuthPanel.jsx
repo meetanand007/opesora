@@ -22,7 +22,8 @@ export default function AuthPanel({ onClose }) {
           options: { emailRedirectTo: window.location.origin },
         });
         if (error) throw error;
-        setMessage(data.session ? "Account created. Your Opesora cloud space is ready." : "Account created. Check your email to confirm your address, then sign in.");
+        if (data.session) onClose();
+        else setMessage("Account created. Check your email to confirm your address, then sign in.");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
