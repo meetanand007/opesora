@@ -38,15 +38,6 @@ jobs:
       - name: Run unit tests
         run: npm test
 
-      - name: Test non-breaking dependency remediation
-        run: |
-          echo "Applying only semver-compatible fixes in this disposable CI runner; no --force."
-          npm audit fix --no-fund || true
-          echo "----- Installed vulnerable dependency paths -----"
-          npm ls sharp tar @huggingface/transformers --all || true
-          echo "----- Remaining high-severity advisories -----"
-          npm audit --audit-level=high || true
-
       - name: Report dependency vulnerabilities
         run: npm audit --audit-level=high
         continue-on-error: true
