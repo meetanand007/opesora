@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import AuthPanel from "./AuthPanel";
-import ChatAssistant from "./ChatAssistant";
+const ChatAssistant = lazy(() => import("./ChatAssistant"));
 import { supabase } from "./supabaseClient";
 import {
   ArrowDownLeft, ArrowUpRight, Bell, ChevronDown, CircleHelp,
@@ -198,7 +198,7 @@ export default function App() {
       <main className="main-content">
         <header className="topbar"><div className="mobile-brand"><span className="brand-mark">o</span> opesora<span className="brand-dot">.</span></div><div className="breadcrumb">Your workspace <span>/</span> <b>{activeNav}</b></div><div className="top-actions"><span className="demo-pill"><i/> {authUser ? (cloudStatus || "CLOUD SYNC") : "DEMO MODE"}</span><button className="icon-button" aria-label="Notifications"><Bell size={18}/></button><button className="account-chip" onClick={() => authUser ? signOut() : setShowAuth(true)}>{authUser ? "Sign out" : "Sign in"}</button></div></header>
 
-        {activeNav === "AI assistant" ? <ChatAssistant expenses={expenses} budget={budget} supabase={supabase} /> : activeNav === "Overview" || activeNav === "Transactions" ? <>
+        {activeNav === "AI assistant" ? <Suspense fallback={<div className="assistant-loading" role="status">Preparing your money guide…</div>}><ChatAssistant expenses={expenses} budget={budget} supabase={supabase} /></Suspense> : activeNav === "Overview" || activeNav === "Transactions" ? <>
           <section className="welcome-row"><div><div className="eyebrow">THURSDAY, YOUR MONEY CHECK-IN</div><h1>{activeNav === "Overview" ? "A little more clarity." : "Your transactions."}</h1><p>{activeNav === "Overview" ? "Your money has a plan. Let's keep it that way." : "Every small expense adds up. Keep an eye on the details."}</p></div><button className="primary-button" onClick={() => setShowForm(true)}><Plus size={17}/> Add expense</button></section>
 {activeNav === "Transactions" ? <>
           <section className="transactions-overview">
