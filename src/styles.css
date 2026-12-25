@@ -110,3 +110,28 @@
 @keyframes pageReveal{from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}
 @keyframes transactionEnter{from{opacity:0;translate:0 7px}to{opacity:1;translate:0 0}}
 @media(max-width:640px){.transactions-overview{margin-top:28px;padding:20px 17px}.transactions-intro{align-items:flex-start;flex-direction:column}.transaction-total{width:100%}.transaction-summary{grid-template-columns:1fr 1fr}.transaction-summary article:last-child{grid-column:span 2}.transaction-summary article{padding:13px}.transaction-summary article strong{font-size:18px}}
+
+/* Respect system reduced-motion preferences across dashboard motion. */
+@media (prefers-reduced-motion: reduce) {
+  .transactions-overview,
+  .all-transactions-panel,
+  .full-transaction-list .transaction,
+  .hero-art .coin-front,
+  .hero-art .coin-back,
+  .hero-art .orbit-one,
+  .hero-art .orbit-two,
+  .hero-art .art-spark,
+  .hero-art::before,
+  .hero-art::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .full-transaction-list .transaction:hover {
+    transform: none !important;
+  }
+
+  html:focus-within {
+    scroll-behavior: auto !important;
+  }
+}
