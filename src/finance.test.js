@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { splitEqualAmount, isCurrentMonthExpense, calculateGroupBalances, getMonthlySpendingInsights } from "./finance.js";
+import { splitEqualAmount, isCurrentMonthExpense, calculateGroupBalances, getMonthlySpendingInsights, getCurrentMonthExpenses } from "./finance.js";
 
 test("splits ₹100 across three people without losing paise", () => {
   const shares = splitEqualAmount(100, ["Aarav", "Diya", "You"], "Aarav");
@@ -102,4 +102,15 @@ test("monthly spending insights handle an empty month without NaN", async () => 
   assert.equal(insights.averageDailySpend, 0);
   assert.equal(insights.projectedMonthSpend, 0);
   assert.equal(insights.daysInMonth, 28);
+});
+
+
+test("assistant personal calculations receive only current-month expenses", () => {
+  const now = new Date(2026, 11, 26);
+  const current = getCurrentMonthExpenses([
+    { amount: 120, category: "Food", expense_date: "2026-12-02" },
+    { amount: 500, category: "Shopping", expense_date: "2026-11-30" },
+    { amount: 45, category: "Travel", date: "Today" },
+  ], now);
+  assert.deepEqual(current.map((item) => item.amount), [120, 45]);
 });
