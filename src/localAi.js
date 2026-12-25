@@ -1,0 +1,49 @@
+let generatorPromise;
+
+const MODEL_ID = "HuggingFaceTB/SmolLM2-360M-Instruct";
+
+export async function loadLocalAssistant(onProgress = () => {}) {
+  if (!generatorPromise) {
+    generatorPromise = (async () => {
+      const { pipeline } = await import("@huggingface/transformers");
+      const hasWebGPU = typeof navigator !== "undefined" && Boolean(navigator.gpu);
+      const options = hasWebGPU
+        ? { device: "webgpu", dtype: "q4f16", progress_callback: onProgress }
+        : { dtype: "q4", progress_callback: onProgress };
+      const generator = await pipeline("text-generation", MODEL_ID, options);
+      return { generator, device: hasWebGPU ? "WebGPU" : "WASM/CPU" };
+    })().catch((error) => {
+      generatorPromise = null;
+      throw error;
+    });
+  }
+  const runtime = await generatorPromise;
+  return {
+    device: runtime.device,
+    async generate({ question, context }) {
+      const prompt = [
+        "<|im_start|>system",
+        "You are Opesora, a careful and friendly financial education assistant for Indian college students. Use the provided context for factual financial claims. Never invent figures, policies, sources, or guarantees. If context is insufficient, say what is missing. Do not recommend specific investments or loans. Never ask for passwords, OTPs, or UPI PINs. Keep answers concise, practical, and easy to understand.",
+        "<|im_end|>",
+        "<|im_start|>user",
+        "Question: " + question,
+        "",
+        "Context:",
+        context || "No verified context was retrieved. Give only general educational guidance and clearly state uncertainty.",
+        "<|im_end|>",
+        "<|im_start|>assistant"
+      ].join("\n");
+      const output = await runtime.generator(prompt, {
+        max_new_tokens: 180,
+        temperature: 0.35,
+        do_sample: true,
+        return_full_text: false
+      });
+      const answer = output?.[0]?.generated_text;
+      if (typeof answer !== "string" || !answer.trim()) {
+        throw new Error("The on-device model returned an empty answer.");
+      }
+      return answer.trim();
+    }
+  };
+}
