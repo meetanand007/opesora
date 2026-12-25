@@ -16,26 +16,26 @@ Opesora is a student-first personal finance workspace for tracking spending, pla
 
 Requirements: Node.js 20+ and npm.
 
-\`\`\`bash
+```bash
 npm install
 npm run dev
-\`\`\`
+```
 
-To enable cloud authentication and sync, create a \`.env.local\` file:
+To enable cloud authentication and sync, create a `.env.local` file:
 
-\`\`\`bash
+```bash
 VITE_SUPABASE_URL=your_supabase_project_url
 VITE_SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
-\`\`\`
+```
 
-Never put a Supabase service-role key or other server secret in a Vite environment variable. Variables prefixed with \`VITE_\` are exposed to the browser.
+Never put a Supabase service-role key or other server secret in a Vite environment variable. Variables prefixed with `VITE_` are exposed to the browser.
 
 ## Checks
 
-\`\`\`bash
+```bash
 npm test
 npm run build
-\`\`\`
+```
 
 ## Data and safety boundaries
 
@@ -47,9 +47,9 @@ npm run build
 
 ## Project structure
 
-- \`src/App.jsx\`: application shell, authentication state, dashboard, and expense workflow.
-- \`src/WorkspacePages.jsx\`: category budgets and Group Split.
-- \`src/finance.js\`: date, equal-split, and net-balance calculations.
-- \`src/finance.test.js\`: unit tests for finance calculations.
-- \`src/ChatAssistant.jsx\` and \`src/localAi.js\`: assistant interface and optional local model workflow.
-- \`src/supabaseClient.js\`: browser Supabase client configuration.
+- `src/App.jsx`: application shell, authentication state, dashboard, and expense workflow.
+- `src/WorkspacePages.jsx`: category budgets and Group Split.
+- `src/finance.js`: date, equal-split, and net-balance calculations.
+- `src/finance.test.js`: unit tests for finance calculations.
+- `src/ChatAssistant.jsx` and `src/localAi.js`: assistant interface and optional local model workflow.
+- `src/supabaseClient.js`: browser Supabase client configuration.
