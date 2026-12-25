@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { splitEqualAmount, isCurrentMonthExpense } from "./finance.js";
+import { splitEqualAmount, isCurrentMonthExpense, calculateGroupBalances } from "./finance.js";
 
 test("splits ₹100 across three people without losing paise", () => {
   const shares = splitEqualAmount(100, ["Aarav", "Diya", "You"], "Aarav");
@@ -35,4 +35,40 @@ test("counts only expenses from the current month in monthly totals", () => {
   assert.equal(isCurrentMonthExpense({ date: "Yesterday" }, now), true);
   const firstDay = new Date(2027, 0, 1);
   assert.equal(isCurrentMonthExpense({ date: "Yesterday" }, firstDay), false);
+});
+
+
+test("nets group balances across payers and recorded settlements", () => {
+  const rows = [
+    { id: "bill-1", total_amount: 100, paid_by: "Aarav" },
+    { id: "bill-2", total_amount: 60, paid_by: "Diya" },
+  ];
+  const shares = [
+    { group_expense_id: "bill-1", person_name: "Aarav", share_amount: 33.34, is_settled: true },
+    { group_expense_id: "bill-1", person_name: "Diya", share_amount: 33.33, is_settled: false },
+    { group_expense_id: "bill-1", person_name: "You", share_amount: 33.33, is_settled: false },
+    { group_expense_id: "bill-2", person_name: "Diya", share_amount: 30, is_settled: true },
+    { group_expense_id: "bill-2", person_name: "Aarav", share_amount: 30, is_settled: false },
+  ];
+  const balances = calculateGroupBalances(rows, shares);
+  assert.deepEqual(balances, [
+    { person_name: "Aarav", net_balance: 36.66 },
+    { person_name: "Diya", net_balance: -3.33 },
+    { person_name: "You", net_balance: -33.33 },
+  ]);
+  assert.equal(Math.round(balances.reduce((sum, item) => sum + item.net_balance, 0) * 100), 0);
+});
+
+test("settled shares clear the debtor and reduce the payer's receivable", () => {
+  const rows = [{ id: "bill-1", total_amount: 90, paid_by: "Aarav" }];
+  const shares = [
+    { group_expense_id: "bill-1", person_name: "Aarav", share_amount: 30, is_settled: true },
+    { group_expense_id: "bill-1", person_name: "Diya", share_amount: 30, is_settled: true },
+    { group_expense_id: "bill-1", person_name: "You", share_amount: 30, is_settled: false },
+  ];
+  assert.deepEqual(calculateGroupBalances(rows, shares), [
+    { person_name: "Aarav", net_balance: 30 },
+    { person_name: "Diya", net_balance: 0 },
+    { person_name: "You", net_balance: -30 },
+  ]);
 });
