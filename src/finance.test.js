@@ -33,4 +33,6 @@ test("counts only expenses from the current month in monthly totals", () => {
   assert.equal(isCurrentMonthExpense({ expenseDate: "2026-11-30" }, now), false);
   assert.equal(isCurrentMonthExpense({ date: "Today" }, now), true);
   assert.equal(isCurrentMonthExpense({ date: "Yesterday" }, now), true);
+  const firstDay = new Date(2027, 0, 1);
+  assert.equal(isCurrentMonthExpense({ date: "Yesterday" }, firstDay), false);
 });
