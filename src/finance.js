@@ -20,8 +20,12 @@ export function isCurrentMonthExpense(expense, now = new Date()) {
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, "0");
   const today = now.toLocaleDateString("en-CA");
+  const yesterdayDate = new Date(now);
+  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+  const yesterday = yesterdayDate.toLocaleDateString("en-CA");
   let expenseDate = expense?.expenseDate || expense?.expense_date || expense?.date;
-  if (expenseDate === "Today" || expenseDate === "Yesterday") expenseDate = today;
+  if (expenseDate === "Today") expenseDate = today;
+  if (expenseDate === "Yesterday") expenseDate = yesterday;
   if (typeof expenseDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(expenseDate)) return false;
   return expenseDate.slice(0, 7) === `${year}-${month}`;
 }
