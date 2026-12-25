@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Bot, BookOpen, LoaderCircle, Send, Sparkles } from "lucide-react";
+import { ArrowUpRight, Bot, BookOpen, LoaderCircle, Send, Sparkles, Cpu } from "lucide-react";
+import { loadLocalAssistant } from "./localAi";
 
 const money = (value) => new Intl.NumberFormat("en-IN", {
   style: "currency", currency: "INR", maximumFractionDigits: 0
@@ -21,24 +22,63 @@ function personalAnswer(question, expenses, budget) {
   }
   const category = ["food", "travel", "study", "shopping"].find((name) => q.includes(name));
   if (category && /(spent|expense|how much|total)/.test(q)) {
-    const total = expenses.filter((item) => String(item.category).toLowerCase() === category)
-      .reduce((sum, item) => sum + Number(item.amount || 0), 0);
-    return `Your recorded ${category} expenses total ${money(total)} across ${expenses.filter((item) => String(item.category).toLowerCase() === category).length} entries.`;
+    const rows = expenses.filter((item) => String(item.category).toLowerCase() === category);
+    const total = rows.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    return `Your recorded ${category} expenses total ${money(total)} across ${rows.length} entries.`;
   }
   return null;
+}
+
+function personalContext(expenses, budget) {
+  const totals = expenses.reduce((acc, item) => {
+    const category = String(item.category || "Other");
+    acc[category] = (acc[category] || 0) + Number(item.amount || 0);
+    return acc;
+  }, {});
+  const spent = expenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  return [
+    "Private dashboard summary computed locally in this browser:",
+    "Monthly budget: " + money(budget),
+    "Recorded spending: " + money(spent),
+    "Remaining budget: " + money(Math.max(0, budget - spent)),
+    "Expense count: " + expenses.length,
+    "Category totals: " + Object.entries(totals).map(([key, value]) => key + " " + money(value)).join(", ")
+  ].join("\n");
 }
 
 export default function ChatAssistant({ expenses, budget, supabase }) {
   const [messages, setMessages] = useState([{
     role: "assistant",
-    text: "Hi! I'm Opesora's money guide. I can calculate summaries from the expenses shown in your dashboard, or retrieve trusted Indian financial guidance from RBI, NPCI and SEBI."
+    text: "Hi! I'm Opesora's money guide. I can calculate summaries from your dashboard, or retrieve trusted Indian financial guidance from RBI, NPCI and SEBI."
   }]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [modelStatus, setModelStatus] = useState("idle");
+  const [modelProgress, setModelProgress] = useState(0);
+  const [modelDevice, setModelDevice] = useState("");
+  const modelRef = useRef(null);
   const bottomRef = useRef(null);
 
   useEffect(() => bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }), [messages, busy]);
+
+  async function enableModel() {
+    if (modelStatus === "loading" || modelRef.current) return;
+    setModelStatus("loading");
+    setModelProgress(0);
+    setError("");
+    try {
+      const runtime = await loadLocalAssistant((event) => {
+        if (typeof event?.progress === "number") setModelProgress(Math.max(0, Math.min(100, Math.round(event.progress))));
+      });
+      modelRef.current = runtime;
+      setModelDevice(runtime.device);
+      setModelStatus("ready");
+    } catch (e) {
+      setModelStatus("error");
+      setError("The on-device model could not load in this browser. You can still use expense calculations and RAG source search. " + (e.message || ""));
+    }
+  }
 
   async function send(text = draft) {
     const question = text.trim();
@@ -49,32 +89,49 @@ export default function ChatAssistant({ expenses, budget, supabase }) {
     setBusy(true);
     try {
       const personal = personalAnswer(question, expenses, budget);
-      if (personal) {
-        setMessages((items) => [...items, { role: "assistant", text: personal, kind: "personal" }]);
-      } else {
-        if (!supabase) throw new Error("Sign in to use the trusted financial knowledge search. Your dashboard still works in demo mode.");
+      let context = personal ? personalContext(expenses, budget) + "\n\nCalculated answer: " + personal : "";
+      let sources = [];
+      if (!personal) {
+        if (!supabase) throw new Error("Sign in to search Opesora's trusted financial knowledge. Personal dashboard calculations remain available in demo mode.");
         const { data, error: invokeError } = await supabase.functions.invoke("opesora-knowledge-search", {
           body: { query: question, match_count: 4 }
         });
         if (invokeError) throw invokeError;
         if (data?.error) throw new Error(data.error);
         const results = (data?.results || []).slice(0, 3);
-        if (!results.length) {
-          setMessages((items) => [...items, { role: "assistant", text: "I couldn't find a close match in the current India-focused knowledge library. Try asking about budgeting, UPI safety, payment fraud, saving, borrowing or investment risks.", kind: "knowledge" }]);
-        } else {
-          setMessages((items) => [...items, {
-            role: "assistant",
-            text: "I found these relevant passages in Opesora's trusted financial knowledge library. These are retrieved source notes, not a generated personalised recommendation.",
-            kind: "knowledge",
-            sources: results.map((item) => ({
-              title: item.title,
-              excerpt: item.content,
-              source: item.source_name,
-              url: item.source_url,
-              similarity: item.similarity
-            }))
-          }]);
-        }
+        sources = results.map((item) => ({
+          title: item.title,
+          excerpt: item.content,
+          source: item.source_name,
+          url: item.source_url
+        }));
+        context = results.map((item, index) => `[Source ${index + 1}: ${item.title} | ${item.source_name}]\n${item.content}`).join("\n\n");
+        if (!results.length) context = "No matching document was found in the current India-focused financial knowledge library. Do not invent a source or claim that the answer is RBI/NPCI/SEBI guidance.";
+      }
+
+      if (modelRef.current) {
+        const answer = await modelRef.current.generate({ question, context });
+        setMessages((items) => [...items, {
+          role: "assistant",
+          text: answer,
+          kind: "generated",
+          sources
+        }]);
+      } else if (personal) {
+        setMessages((items) => [...items, { role: "assistant", text: personal, kind: "personal" }]);
+      } else if (!sources.length) {
+        setMessages((items) => [...items, {
+          role: "assistant",
+          text: "I couldn't find a close match in the current India-focused knowledge library. Try asking about budgeting, UPI safety, payment fraud, saving, borrowing or investment risks.",
+          kind: "knowledge"
+        }]);
+      } else {
+        setMessages((items) => [...items, {
+          role: "assistant",
+          text: "I found these relevant passages in Opesora's trusted financial knowledge library. Enable on-device AI to have the local language model turn retrieved material into a conversational answer.",
+          kind: "knowledge",
+          sources
+        }]);
       }
     } catch (e) {
       setError(e.message || "I couldn't complete that request. Please try again.");
@@ -87,11 +144,11 @@ export default function ChatAssistant({ expenses, budget, supabase }) {
     <section className="assistant-page">
       <div className="assistant-intro">
         <div className="assistant-orb"><Sparkles size={22}/></div>
-        <div><div className="eyebrow">O P E S O R A · MONEY GUIDE</div><h1>Ask away.</h1><p>Get a clearer picture of your money and find trusted financial education.</p></div>
+        <div><div className="eyebrow">O P E S O R A · MONEY GUIDE</div><h1>Ask away.</h1><p>Personal money insights, with trusted Indian financial education.</p></div>
       </div>
       <div className="assistant-layout">
         <div className="assistant-chat panel">
-          <div className="chat-heading"><div className="chat-avatar"><Bot size={18}/></div><div><b>Opesora assistant</b><span><i/> Dashboard insights · India knowledge base</span></div><span className="chat-mode">RAG SEARCH</span></div>
+          <div className="chat-heading"><div className="chat-avatar"><Bot size={18}/></div><div><b>Opesora assistant</b><span><i/> {modelStatus === "ready" ? "On-device AI · Private calculations" : "Dashboard insights · India knowledge base"}</span></div><span className="chat-mode">{modelStatus === "ready" ? "LOCAL AI" : "RAG SEARCH"}</span></div>
           <div className="chat-messages">
             {messages.map((message, index) => <div className={`chat-message ${message.role}`} key={index}>
               <div className="chat-bubble">{message.text}
@@ -103,7 +160,7 @@ export default function ChatAssistant({ expenses, budget, supabase }) {
                 </article>)}
               </div>
             </div>)}
-            {busy && <div className="chat-message assistant"><div className="chat-bubble typing"><LoaderCircle size={15}/> Searching your knowledge base…</div></div>}
+            {busy && <div className="chat-message assistant"><div className="chat-bubble typing"><LoaderCircle size={15}/> {modelRef.current ? "Thinking locally…" : "Searching your knowledge base…"}</div></div>}
             <div ref={bottomRef}/>
           </div>
           {error && <div className="chat-error" role="alert">{error}</div>}
@@ -111,14 +168,21 @@ export default function ChatAssistant({ expenses, budget, supabase }) {
             <input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Ask about your budget, UPI safety, saving..." aria-label="Ask Opesora"/>
             <button type="submit" disabled={!draft.trim() || busy} aria-label="Send message"><Send size={17}/></button>
           </form>
-          <p className="chat-disclaimer">Educational information only. Never share passwords, OTPs or UPI PINs. Personal totals use only the expenses currently loaded in this dashboard.</p>
+          <p className="chat-disclaimer">Educational information only. Never share passwords, OTPs or UPI PINs. Private expense summaries and model inference stay in this browser; RAG search sends only your question to Opesora's Supabase function.</p>
         </div>
         <aside className="assistant-side">
+          <article className="panel model-panel">
+            <div className="source-icon"><Cpu size={17}/></div>
+            <h3>On-device AI model</h3>
+            {modelStatus === "ready" ? <p className="model-ready">Model ready · running on {modelDevice}. Your expense summary is processed locally.</p> :
+              modelStatus === "loading" ? <><p>Loading the local language model. First download is around 270–390 MB; your browser can cache it for later visits.</p><div className="model-progress"><span style={{ width: `${modelProgress}%` }}/></div><small>{modelProgress > 0 ? `${modelProgress}% downloaded` : "Preparing model…"}</small></> :
+              <><p>Enable a small language model that generates answers in your browser. No paid AI API and no upload of your expense history.</p><button className="model-enable" onClick={enableModel}><Cpu size={14}/> {modelStatus === "error" ? "Try loading again" : "Enable on-device AI"}</button><small>First use requires a one-time model download. Newer devices work best.</small></>}
+          </article>
           <article className="panel prompt-panel"><div className="panel-heading"><div><h2>Try asking</h2><p>Quick questions to get started</p></div></div>
             {["How much have I spent?", "How much is left in my budget?", "What should I know about UPI collect requests?", "How can I start saving as a student?"].map((item) => <button className="suggestion" key={item} onClick={() => send(item)}>{item}<ArrowUpRight size={14}/></button>)}
           </article>
-          <article className="panel sources-panel"><div className="source-icon"><BookOpen size={17}/></div><h3>Grounded in Indian sources</h3><p>Knowledge retrieval draws from financial education material published by RBI, NPCI and SEBI.</p><div className="source-tags"><span>RBI</span><span>NPCI</span><span>SEBI</span></div></article>
-          <p className="assistant-honesty">Current mode: local expense calculations + retrieval-augmented source search. A generative language model is not connected yet.</p>
+          <article className="panel sources-panel"><div className="source-icon"><BookOpen size={17}/></div><h3>Grounded in Indian sources</h3><p>RAG retrieval draws from financial education material published by RBI, NPCI and SEBI.</p><div className="source-tags"><span>RBI</span><span>NPCI</span><span>SEBI</span></div></article>
+          <p className="assistant-honesty">Small on-device models can make mistakes. Verify important financial information against the linked official sources.</p>
         </aside>
       </div>
     </section>
