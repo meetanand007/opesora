@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Bot, BookOpen, LoaderCircle, Send, Sparkles, Cpu } from "lucide-react";
 import { loadLocalAssistant } from "./localAi";
+import { getCurrentMonthExpenses } from "./finance.js";
 
 const money = (value) => new Intl.NumberFormat("en-IN", {
   style: "currency", currency: "INR", maximumFractionDigits: 0
@@ -93,8 +94,9 @@ export default function ChatAssistant({ expenses, budget, supabase }) {
     setMessages((items) => [...items, { role: "user", text: question }]);
     setBusy(true);
     try {
-      const personal = personalAnswer(question, expenses, budget);
-      let context = personal ? personalContext(expenses, budget) + "\n\nCalculated answer: " + personal : "";
+      const monthExpenses = getCurrentMonthExpenses(expenses);
+      const personal = personalAnswer(question, monthExpenses, budget);
+      let context = personal ? personalContext(monthExpenses, budget) + "\n\nCalculated answer: " + personal : "";
       let sources = [];
       if (!personal) {
         if (!supabase) throw new Error("Sign in to search Opesora's trusted financial knowledge. Personal dashboard calculations remain available in demo mode.");
