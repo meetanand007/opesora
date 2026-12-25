@@ -17,7 +17,7 @@ function personalAnswer(question, expenses, budget) {
   const remaining = Math.max(0, budget - spent);
   const safeToday = Math.max(0, Math.floor(remaining / remainingDaysInMonth()));
   if (/safe to spend|spend today|today's limit|daily limit/.test(q)) {
-    return `Your simple daily guide is ${money(safeToday)}. That's calculated from your ${money(remaining)} remaining monthly budget, spread across 30 days. It's a planning estimate, not a bank balance.`;
+    return `Your simple daily guide is ${money(safeToday)}. That's calculated from your ${money(remaining)} remaining monthly budget, spread across the ${remainingDaysInMonth()} days left in this month. It's a planning estimate, not a bank balance.`;
   }
   if (/how much.*(spent|spending)|total spent|spent so far|my expenses/.test(q)) {
     return `Your recorded expenses on this dashboard add up to ${money(spent)} across ${expenses.length} entries. Your monthly budget is ${money(budget)}, leaving ${money(remaining)}.`;
