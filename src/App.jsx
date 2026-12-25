@@ -42,7 +42,12 @@ export default function App() {
     if (!supabase) return;
     supabase.auth.getSession().then(({ data }) => setAuthUser(data.session?.user ?? null));
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setAuthUser(session?.user ?? null);
+      const nextUser = session?.user ?? null;
+      setAuthUser(nextUser);
+      if (!nextUser) {
+        setExpenses(readExpenses());
+        setBudget(Number(localStorage.getItem("opesora-budget")) || 12000);
+      }
     });
     return () => subscription.unsubscribe();
   }, []);
@@ -52,9 +57,11 @@ export default function App() {
     let cancelled = false;
     async function loadCloudData() {
       setCloudStatus("SYNCING");
+      const monthStart = new Date().toLocaleDateString("en-CA").slice(0, 7) + "-01";
       const { data, error } = await supabase.from("expenses")
         .select("id, amount, category, note, expense_date")
         .eq("user_id", authUser.id)
+        .gte("expense_date", monthStart)
         .order("expense_date", { ascending: false });
       if (cancelled) return;
       if (error) {
@@ -73,7 +80,6 @@ export default function App() {
         date: row.expense_date === today ? "Today" : row.expense_date === yesterday ? "Yesterday" : row.expense_date,
         icon: row.category === "Food" ? "🍜" : row.category === "Travel" ? "🚌" : row.category === "Study" ? "📖" : "🛍️"
       })));
-      const monthStart = new Date().toLocaleDateString("en-CA").slice(0, 7) + "-01";
       const { data: budgetRow } = await supabase.from("budgets")
         .select("monthly_limit")
         .eq("user_id", authUser.id)
