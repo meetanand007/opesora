@@ -189,8 +189,13 @@ export default function App() {
     const expense = { ...form, amount: Number(form.amount), date: editingExpenseId ? (originalExpense?.date || expenseDate) : "Today", expenseDate, icon: form.category === "Food" ? "🍜" : form.category === "Travel" ? "🚌" : form.category === "Study" ? "📖" : "🛍️" };
     if (editingExpenseId) {
       if (authUser && supabase) {
-        const { error } = await supabase.from("expenses").update({ amount: expense.amount, category: expense.category, note: expense.title }).eq("id", editingExpenseId).eq("user_id", authUser.id);
-        if (error) { setCloudStatus("SAVE FAILED"); setCloudError("This edit wasn’t saved to your account. Please try saving it again."); setCloudCanRetry(false); return; }
+        const { data: updated, error } = await supabase.from("expenses").update({ amount: expense.amount, category: expense.category, note: expense.title }).eq("id", editingExpenseId).eq("user_id", authUser.id).select("id,amount,category,note").maybeSingle();
+        if (error || !updated || Number(updated.amount) !== expense.amount || updated.category !== expense.category || updated.note !== expense.title) {
+          setCloudStatus("SAVE FAILED");
+          setCloudError("We couldn’t verify that this edit was saved to your account. Your displayed transaction is unchanged; please retry.");
+          setCloudCanRetry(false);
+          return;
+        }
         setCloudStatus("CLOUD SYNC"); setCloudError("");
       }
       setExpenses((items) => items.map((item) => item.id === editingExpenseId ? { ...item, ...expense, id: editingExpenseId } : item));
@@ -229,8 +234,13 @@ export default function App() {
   async function deleteExpense(item) {
     if (!window.confirm(`Delete “${item.title}” (${money(item.amount)})? This cannot be undone.`)) return;
     if (authUser && supabase) {
-      const { error } = await supabase.from("expenses").delete().eq("id", item.id).eq("user_id", authUser.id);
-      if (error) { setCloudStatus("DELETE FAILED"); setCloudError("We couldn’t delete this expense. It is still in your account; please try again."); setCloudCanRetry(false); return; }
+      const { data: deleted, error } = await supabase.from("expenses").delete().eq("id", item.id).eq("user_id", authUser.id).select("id").maybeSingle();
+      if (error || !deleted) {
+        setCloudStatus("DELETE FAILED");
+        setCloudError("We couldn’t verify that this expense was deleted. It remains in your account view; please retry.");
+        setCloudCanRetry(false);
+        return;
+      }
       setCloudStatus("CLOUD SYNC"); setCloudError("");
     }
     setExpenses((items) => items.filter((entry) => entry.id !== item.id));
@@ -244,10 +254,11 @@ export default function App() {
       .eq("month_start", monthStart).maybeSingle();
     if (readError) { setCloudStatus("SAVE FAILED"); setCloudError("We couldn’t check your saved budget. Please try adjusting it again."); setCloudCanRetry(false); return; }
     const result = existing
-      ? await supabase.from("budgets").update({ monthly_limit: budget }).eq("id", existing.id)
-      : await supabase.from("budgets").insert({ user_id: authUser.id, category: "Overall", monthly_limit: budget, month_start: monthStart });
-    setCloudStatus(result.error ? "SAVE FAILED" : "CLOUD SYNC");
-    setCloudError(result.error ? "Your budget change wasn’t saved to your account. Please try again." : "");
+      ? await supabase.from("budgets").update({ monthly_limit: budget }).eq("id", existing.id).select("id,monthly_limit").maybeSingle()
+      : await supabase.from("budgets").insert({ user_id: authUser.id, category: "Overall", monthly_limit: budget, month_start: monthStart }).select("id,monthly_limit").single();
+    const saved = !result.error && result.data && Number(result.data.monthly_limit) === Number(budget);
+    setCloudStatus(saved ? "CLOUD SYNC" : "SAVE FAILED");
+    setCloudError(saved ? "" : "We couldn’t verify that your budget change was saved. Please try again.");
     setCloudCanRetry(false);
   }
 
