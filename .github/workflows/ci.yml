@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: read
+  security-events: write
 
 concurrency:
   group: opesora-ci-${{ github.workflow }}-${{ github.ref }}
@@ -18,9 +19,9 @@ concurrency:
 
 jobs:
   build:
-    name: Install and production build
+    name: Install, audit and production build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     steps:
       - name: Check out repository
@@ -34,5 +35,26 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Report dependency vulnerabilities
+        run: npm audit --audit-level=high
+        continue-on-error: true
+
       - name: Build Opesora
         run: npm run build
+
+  codeql:
+    name: Source code security scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+
+      - name: Analyze source code
+        uses: github/codeql-action/analyze@v3
