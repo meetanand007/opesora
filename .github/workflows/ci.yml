@@ -41,9 +41,8 @@ jobs:
       - name: Run unit tests
         run: npm test
 
-      - name: Report dependency vulnerabilities
+      - name: Enforce dependency security audit
         run: npm audit --audit-level=high
-        continue-on-error: true
 
       - name: Build Opesora
         run: npm run build
