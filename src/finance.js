@@ -70,8 +70,12 @@ export function calculateGroupBalances(rows = [], shares = []) {
 }
 
 
+export function getCurrentMonthExpenses(expenses = [], now = new Date()) {
+  return (expenses || []).filter((item) => isCurrentMonthExpense(item, now));
+}
+
 export function getMonthlySpendingInsights(expenses = [], now = new Date()) {
-  const currentMonthExpenses = (expenses || []).filter((item) => isCurrentMonthExpense(item, now));
+  const currentMonthExpenses = getCurrentMonthExpenses(expenses, now);
   const spent = currentMonthExpenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
   const categoryTotals = currentMonthExpenses.reduce((totals, item) => {
     const category = String(item.category || "Other");
