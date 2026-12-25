@@ -6,11 +6,16 @@ const money = (value) => new Intl.NumberFormat("en-IN", {
   style: "currency", currency: "INR", maximumFractionDigits: 0
 }).format(value);
 
+function remainingDaysInMonth() {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() + 1;
+}
+
 function personalAnswer(question, expenses, budget) {
   const q = question.toLowerCase();
   const spent = expenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
   const remaining = Math.max(0, budget - spent);
-  const safeToday = Math.max(0, Math.floor(remaining / 30));
+  const safeToday = Math.max(0, Math.floor(remaining / remainingDaysInMonth()));
   if (/safe to spend|spend today|today's limit|daily limit/.test(q)) {
     return `Your simple daily guide is ${money(safeToday)}. That's calculated from your ${money(remaining)} remaining monthly budget, spread across 30 days. It's a planning estimate, not a bank balance.`;
   }
