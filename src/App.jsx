@@ -71,6 +71,9 @@ export default function App() {
   const [showAuth, setShowAuth] = useState(false);
   const [authRecoveryMode, setAuthRecoveryMode] = useState(false);
   const [cloudStatus, setCloudStatus] = useState("");
+  const [cloudError, setCloudError] = useState("");
+  const [cloudCanRetry, setCloudCanRetry] = useState(false);
+  const [cloudRetry, setCloudRetry] = useState(0);
 
   useEffect(() => {
     if (!supabase) return;
@@ -102,6 +105,8 @@ export default function App() {
     let cancelled = false;
     async function loadCloudData() {
       setCloudStatus("SYNCING");
+      setCloudError("");
+      setCloudCanRetry(false);
       const monthStart = new Date().toLocaleDateString("en-CA").slice(0, 7) + "-01";
       const { data, error } = await supabase.from("expenses")
         .select("id, amount, category, note, expense_date")
@@ -110,6 +115,8 @@ export default function App() {
       if (cancelled) return;
       if (error) {
         setCloudStatus("SYNC ISSUE");
+        setCloudError("We couldn’t load your saved expenses. Check your connection and try syncing again.");
+        setCloudCanRetry(true);
         return;
       }
       const today = new Date().toLocaleDateString("en-CA");
@@ -125,18 +132,25 @@ export default function App() {
         expenseDate: row.expense_date,
         icon: row.category === "Food" ? "🍜" : row.category === "Travel" ? "🚌" : row.category === "Study" ? "📖" : "🛍️"
       })));
-      const { data: budgetRow } = await supabase.from("budgets")
+      const { data: budgetRow, error: budgetError } = await supabase.from("budgets")
         .select("monthly_limit")
         .eq("user_id", authUser.id)
         .eq("category", "Overall")
         .eq("month_start", monthStart)
         .maybeSingle();
-      if (!cancelled && budgetRow) setBudget(Number(budgetRow.monthly_limit));
-      if (!cancelled) setCloudStatus("CLOUD SYNC");
+      if (cancelled) return;
+      if (budgetError) {
+        setCloudStatus("SYNC ISSUE");
+        setCloudError("Your expenses loaded, but we couldn’t load your budget. Try syncing again.");
+        setCloudCanRetry(true);
+        return;
+      }
+      if (budgetRow) setBudget(Number(budgetRow.monthly_limit));
+      setCloudStatus("CLOUD SYNC");
     }
     loadCloudData();
     return () => { cancelled = true; };
-  }, [authUser]);
+  }, [authUser, cloudRetry]);
 
   useEffect(() => {
     if (!authUser) localStorage.setItem("opesora-expenses", JSON.stringify(expenses));
@@ -165,8 +179,8 @@ export default function App() {
     if (editingExpenseId) {
       if (authUser && supabase) {
         const { error } = await supabase.from("expenses").update({ amount: expense.amount, category: expense.category, note: expense.title }).eq("id", editingExpenseId).eq("user_id", authUser.id);
-        if (error) { setCloudStatus("SAVE FAILED"); return; }
-        setCloudStatus("CLOUD SYNC");
+        if (error) { setCloudStatus("SAVE FAILED"); setCloudError("This edit wasn’t saved to your account. Please try saving it again."); setCloudCanRetry(false); return; }
+        setCloudStatus("CLOUD SYNC"); setCloudError("");
       }
       setExpenses((items) => items.map((item) => item.id === editingExpenseId ? { ...item, ...expense, id: editingExpenseId } : item));
     } else if (authUser && supabase) {
@@ -180,10 +194,13 @@ export default function App() {
       }).select("id").single();
       if (error) {
         setCloudStatus("SAVE FAILED");
+        setCloudError("This expense wasn’t saved to your account. Your existing transactions are unchanged; please try again.");
+        setCloudCanRetry(false);
         return;
       }
       setExpenses((items) => [{ ...expense, id: data.id }, ...items]);
       setCloudStatus("CLOUD SYNC");
+      setCloudError("");
     } else {
       setExpenses((items) => [{ ...expense, id: Date.now() }, ...items]);
     }
@@ -202,8 +219,8 @@ export default function App() {
     if (!window.confirm(`Delete “${item.title}” (${money(item.amount)})? This cannot be undone.`)) return;
     if (authUser && supabase) {
       const { error } = await supabase.from("expenses").delete().eq("id", item.id).eq("user_id", authUser.id);
-      if (error) { setCloudStatus("DELETE FAILED"); return; }
-      setCloudStatus("CLOUD SYNC");
+      if (error) { setCloudStatus("DELETE FAILED"); setCloudError("We couldn’t delete this expense. It is still in your account; please try again."); setCloudCanRetry(false); return; }
+      setCloudStatus("CLOUD SYNC"); setCloudError("");
     }
     setExpenses((items) => items.filter((entry) => entry.id !== item.id));
   }
@@ -214,11 +231,13 @@ export default function App() {
     const { data: existing, error: readError } = await supabase.from("budgets")
       .select("id").eq("user_id", authUser.id).eq("category", "Overall")
       .eq("month_start", monthStart).maybeSingle();
-    if (readError) { setCloudStatus("SAVE FAILED"); return; }
+    if (readError) { setCloudStatus("SAVE FAILED"); setCloudError("We couldn’t check your saved budget. Please try adjusting it again."); setCloudCanRetry(false); return; }
     const result = existing
       ? await supabase.from("budgets").update({ monthly_limit: budget }).eq("id", existing.id)
       : await supabase.from("budgets").insert({ user_id: authUser.id, category: "Overall", monthly_limit: budget, month_start: monthStart });
     setCloudStatus(result.error ? "SAVE FAILED" : "CLOUD SYNC");
+    setCloudError(result.error ? "Your budget change wasn’t saved to your account. Please try again." : "");
+    setCloudCanRetry(false);
   }
 
   async function signOut() {
@@ -247,6 +266,8 @@ export default function App() {
 
       <main className="main-content">
         <header className="topbar"><div className="mobile-brand"><span className="brand-mark">o</span> opesora<span className="brand-dot">.</span></div><div className="breadcrumb">Your workspace <span>/</span> <b>{activeNav}</b></div><div className="top-actions"><span className="demo-pill"><i/> {authUser ? (cloudStatus || "CLOUD SYNC") : "DEMO MODE"}</span><button className="icon-button" aria-label="Notifications"><Bell size={18}/></button><button className="account-chip" onClick={() => authUser ? signOut() : setShowAuth(true)}>{authUser ? "Sign out" : "Sign in"}</button></div></header>
+
+        {authUser && cloudError && <div className="cloud-error-banner" role="alert"><span>{cloudError}</span>{cloudCanRetry && <button type="button" onClick={() => setCloudRetry((value) => value + 1)}>Retry sync</button>}</div>}
 
         {activeNav === "AI assistant" ? <Suspense fallback={<div className="assistant-loading" role="status">Preparing your money guide…</div>}><ChatAssistant expenses={expenses} budget={budget} supabase={supabase} /></Suspense> : activeNav === "Overview" || activeNav === "Transactions" ? <>
           <section className="welcome-row"><div><div className="eyebrow">{todayLabel}</div><h1>{activeNav === "Overview" ? "A little more clarity." : "Your transactions."}</h1><p>{activeNav === "Overview" ? "Your money has a plan. Let's keep it that way." : "Every small expense adds up. Keep an eye on the details."}</p></div><button className="primary-button" onClick={() => setShowForm(true)}><Plus size={17}/> Add expense</button></section>
