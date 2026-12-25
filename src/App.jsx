@@ -5,7 +5,7 @@ import { supabase } from "./supabaseClient";
 import {
   ArrowDownLeft, ArrowUpRight, Bell, ChevronDown, CircleHelp,
   CreditCard, LayoutDashboard, Plus, Search, Settings2, Sparkles,
-  Target, Users, Wallet, X, PiggyBank, TrendingUp
+  Target, Users, Wallet, X, PiggyBank, TrendingUp, Bot
 } from "lucide-react";
 
 const initialExpenses = [
@@ -179,6 +179,35 @@ export default function App() {
           <article className="panel budget-panel"><div className="panel-heading"><div><h2>Monthly budget</h2><p>A plan, not a restriction</p></div><span className="budget-symbol"><Target size={18}/></span></div><div className="budget-number">{money(budget)}</div><div className="budget-caption">Your monthly spending limit</div><div className="budget-bar"><div style={{ width: `${Math.min(100, spent / budget * 100)}%` }}/></div><div className="budget-legend"><span><i className="legend-spent"/> Spent <b>{money(spent)}</b></span><span><i className="legend-left"/> Left <b>{money(Math.max(0, budget-spent))}</b></span></div><label className="budget-edit">Adjust budget<input type="number" min="1" value={budget} onChange={(e) => setBudget(Math.max(1, Number(e.target.value)))} onBlur={saveBudget}/></label></article></section>
         </> : <section className="welcome-row secondary-page"><div><div className="eyebrow">O P E S O R A</div><h1>{activeNav}</h1><p>{activeNav === "Budgets" ? "Set a monthly limit and track your spending from the overview." : "Keep shared costs organised without moving money."}</p><div className="coming-note"><Sparkles size={18}/><span>{activeNav === "Group split" ? "Group split calculations are planned next. No payments are transferred." : "Budget controls are available on the Overview screen."}</span></div><button className="secondary-button" onClick={() => setActiveNav("Overview")}>Back to overview <ArrowDownLeft size={16}/></button></div></section>}
 
+        {activeNav === "Overview" && <button
+          type="button"
+          onClick={() => setActiveNav("AI assistant")}
+          aria-label="Open Opesora AI assistant"
+          title="Chat with Opesora"
+          style={{
+            position: "fixed", right: "28px", bottom: "28px", zIndex: 10,
+            display: "flex", alignItems: "center", gap: "10px",
+            padding: "10px 16px 10px 10px", borderRadius: "999px",
+            border: "1px solid #806b3f",
+            background: "linear-gradient(135deg, #e6ca86, #c9a85d)",
+            color: "#211d12", boxShadow: "0 8px 28px #0008",
+            fontSize: "12px", fontWeight: 800, letterSpacing: ".1px",
+            cursor: "pointer"
+          }}
+        >
+          <span style={{
+            position: "relative", width: "35px", height: "35px",
+            display: "grid", placeItems: "center", borderRadius: "50%",
+            background: "#27251d", color: "#f2d99d"
+          }}>
+            <Bot size={19}/>
+            <span aria-hidden="true" style={{
+              position: "absolute", right: "-2px", top: "-4px",
+              color: "#fff4ce", fontSize: "13px"
+            }}>✦</span>
+          </span>
+          Ask Opesora
+        </button>}
         <footer className="footer"><span>© 2026 Opesora</span><span>Built for student life in India <span className="footer-star">✳</span></span></footer>
       </main>
 
