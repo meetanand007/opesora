@@ -149,3 +149,6 @@
 
 .auth-switches{display:grid;gap:2px;margin-top:10px}
 .auth-switches .auth-switch{margin-top:0}
+
+
+.cloud-error-banner{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:14px 0 0;padding:12px 15px;border:1px solid #9b754b66;border-radius:12px;background:#4a34221c;color:#e4c89a;font-size:12px;line-height:1.5}.cloud-error-banner button{flex:none;border:1px solid #a98750;border-radius:8px;background:#b18c4a18;color:#f0d9a7;padding:7px 11px;font:inherit;font-weight:600;cursor:pointer}.cloud-error-banner button:hover{background:#b18c4a30}@media(max-width:560px){.cloud-error-banner{align-items:flex-start;flex-direction:column}.cloud-error-banner button{width:100%}}
