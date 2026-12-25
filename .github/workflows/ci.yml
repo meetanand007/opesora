@@ -38,6 +38,13 @@ jobs:
       - name: Run unit tests
         run: npm test
 
+      - name: Preview safe dependency remediation
+        run: |
+          echo "Previewing npm's non-forced audit remediation; this does not modify package files."
+          npm audit fix --dry-run --no-fund 2>&1 | tee /tmp/opesora-audit-fix-preview.txt || true
+          echo "----- Proposed package changes / audit summary -----"
+          tail -n 100 /tmp/opesora-audit-fix-preview.txt
+
       - name: Report dependency vulnerabilities
         run: npm audit --audit-level=high
         continue-on-error: true
