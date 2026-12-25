@@ -68,17 +68,22 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [authUser, setAuthUser] = useState(null);
   const authUserRef = useRef(null);
+  const authEventReceivedRef = useRef(false);
   const [showAuth, setShowAuth] = useState(false);
   const [cloudStatus, setCloudStatus] = useState("");
 
   useEffect(() => {
     if (!supabase) return;
+    authEventReceivedRef.current = false;
     supabase.auth.getSession().then(({ data }) => {
+      // An auth event is authoritative if it arrives while the initial lookup is pending.
+      if (authEventReceivedRef.current) return;
       const currentUser = data.session?.user ?? null;
       authUserRef.current = currentUser;
       setAuthUser(currentUser);
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      authEventReceivedRef.current = true;
       const nextUser = session?.user ?? null;
       const previousUserId = authUserRef.current?.id ?? null;
       if (nextUser?.id !== previousUserId) {
