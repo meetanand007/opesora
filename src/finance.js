@@ -29,3 +29,49 @@ export function isCurrentMonthExpense(expense, now = new Date()) {
   if (typeof expenseDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(expenseDate)) return false;
   return expenseDate.slice(0, 7) === `${year}-${month}`;
 }
+
+
+export function calculateGroupBalances(rows = [], shares = []) {
+  const balances = new Map();
+  const ensure = (name) => {
+    if (!balances.has(name)) balances.set(name, { netPaise: 0, paidPaise: 0, sharePaise: 0 });
+    return balances.get(name);
+  };
+  const sharesByBill = new Map();
+  shares.forEach((share) => {
+    const list = sharesByBill.get(share.group_expense_id) || [];
+    list.push(share);
+    sharesByBill.set(share.group_expense_id, list);
+  });
+
+  rows.forEach((row) => {
+    const payer = String(row.paid_by || "").trim();
+    if (!payer) return;
+    const totalPaise = Math.round((Number(row.total_amount) || 0) * 100);
+    const payerBalance = ensure(payer);
+    payerBalance.netPaise += totalPaise;
+    payerBalance.paidPaise += totalPaise;
+
+    (sharesByBill.get(row.id) || []).forEach((share) => {
+      const person = String(share.person_name || "").trim();
+      if (!person) return;
+      const sharePaise = Math.round((Number(share.share_amount) || 0) * 100);
+      const personBalance = ensure(person);
+      personBalance.netPaise -= sharePaise;
+      personBalance.sharePaise += sharePaise;
+
+      if (share.is_settled && person !== payer) {
+        personBalance.netPaise += sharePaise;
+        payerBalance.netPaise -= sharePaise;
+      }
+    });
+  });
+
+  return [...balances.entries()]
+    .map(([name, value]) => [name, {
+      net: value.netPaise / 100,
+      paid: value.paidPaise / 100,
+      share: value.sharePaise / 100,
+    }])
+    .sort((a, b) => b[1].net - a[1].net);
+}
