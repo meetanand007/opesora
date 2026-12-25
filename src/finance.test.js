@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { splitEqualAmount, isCurrentMonthExpense } from "./finance.js";
+import { splitEqualAmount, isCurrentMonthExpense, calculateGroupBalances } from "./finance.js";
 
 test("splits ₹100 across three people without losing paise", () => {
   const shares = splitEqualAmount(100, ["Aarav", "Diya", "You"], "Aarav");
@@ -35,4 +35,34 @@ test("counts only expenses from the current month in monthly totals", () => {
   assert.equal(isCurrentMonthExpense({ date: "Yesterday" }, now), true);
   const firstDay = new Date(2027, 0, 1);
   assert.equal(isCurrentMonthExpense({ date: "Yesterday" }, firstDay), false);
+});
+
+
+test("calculates net group balances across bills and recorded settlements", () => {
+  const rows = [
+    { id: "one", total_amount: 900, paid_by: "Aarav" },
+    { id: "two", total_amount: 600, paid_by: "Diya" },
+  ];
+  const shares = [
+    { group_expense_id: "one", person_name: "Aarav", share_amount: 300, is_settled: true },
+    { group_expense_id: "one", person_name: "Diya", share_amount: 300, is_settled: true },
+    { group_expense_id: "one", person_name: "You", share_amount: 300, is_settled: false },
+    { group_expense_id: "two", person_name: "Diya", share_amount: 300, is_settled: true },
+    { group_expense_id: "two", person_name: "Aarav", share_amount: 300, is_settled: false },
+  ];
+  const balances = Object.fromEntries(calculateGroupBalances(rows, shares));
+  assert.equal(Math.round(balances.Aarav.net * 100), 0);
+  assert.equal(Math.round(balances.Diya.net * 100), 30000);
+  assert.equal(Math.round(balances.You.net * 100), -30000);
+});
+
+test("returns zero net when every participant has settled their share", () => {
+  const rows = [{ id: "bill", total_amount: 100, paid_by: "A" }];
+  const shares = [
+    { group_expense_id: "bill", person_name: "A", share_amount: 50, is_settled: true },
+    { group_expense_id: "bill", person_name: "B", share_amount: 50, is_settled: true },
+  ];
+  const balances = Object.fromEntries(calculateGroupBalances(rows, shares));
+  assert.equal(balances.A.net, 0);
+  assert.equal(balances.B.net, 0);
 });
