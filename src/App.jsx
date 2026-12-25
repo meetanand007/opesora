@@ -149,8 +149,14 @@ export default function App() {
   async function addExpense(event) {
     event.preventDefault();
     if (!form.title.trim() || !Number(form.amount) || Number(form.amount) <= 0) return;
-    const expenseDate = editingExpenseId ? (expenses.find((item) => item.id === editingExpenseId)?.expenseDate || expenses.find((item) => item.id === editingExpenseId)?.expense_date || new Date().toLocaleDateString("en-CA")) : new Date().toLocaleDateString("en-CA");
-    const expense = { ...form, amount: Number(form.amount), date: editingExpenseId ? (expenses.find((item) => item.id === editingExpenseId)?.date || expenseDate) : "Today", expenseDate, icon: form.category === "Food" ? "🍜" : form.category === "Travel" ? "🚌" : form.category === "Study" ? "📖" : "🛍️" };
+    const originalExpense = editingExpenseId ? expenses.find((item) => item.id === editingExpenseId) : null;
+    const today = new Date().toLocaleDateString("en-CA");
+    const yesterdayDate = new Date();
+    yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+    const yesterday = yesterdayDate.toLocaleDateString("en-CA");
+    const originalDate = originalExpense?.expenseDate || originalExpense?.expense_date || (originalExpense?.date === "Yesterday" ? yesterday : originalExpense?.date === "Today" ? today : originalExpense?.date);
+    const expenseDate = editingExpenseId ? (originalDate || today) : today;
+    const expense = { ...form, amount: Number(form.amount), date: editingExpenseId ? (originalExpense?.date || expenseDate) : "Today", expenseDate, icon: form.category === "Food" ? "🍜" : form.category === "Travel" ? "🚌" : form.category === "Study" ? "📖" : "🛍️" };
     if (editingExpenseId) {
       if (authUser && supabase) {
         const { error } = await supabase.from("expenses").update({ amount: expense.amount, category: expense.category, note: expense.title }).eq("id", editingExpenseId).eq("user_id", authUser.id);
