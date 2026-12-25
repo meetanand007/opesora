@@ -4,6 +4,7 @@ const ChatAssistant = lazy(() => import("./ChatAssistant"));
 const BudgetsPage = lazy(() => import("./WorkspacePages").then((module) => ({ default: module.BudgetsPage })));
 const GroupSplitPage = lazy(() => import("./WorkspacePages").then((module) => ({ default: module.GroupSplitPage })));
 import { supabase } from "./supabaseClient";
+import { isCurrentMonthExpense } from "./finance.js";
 import {
   ArrowDownLeft, ArrowUpRight, Bell, ChevronDown, CircleHelp,
   CreditCard, LayoutDashboard, Plus, Search, Settings2, Sparkles,
@@ -99,7 +100,6 @@ export default function App() {
       const { data, error } = await supabase.from("expenses")
         .select("id, amount, category, note, expense_date")
         .eq("user_id", authUser.id)
-        .gte("expense_date", monthStart)
         .order("expense_date", { ascending: false });
       if (cancelled) return;
       if (error) {
@@ -116,6 +116,7 @@ export default function App() {
         category: row.category,
         amount: Number(row.amount),
         date: row.expense_date === today ? "Today" : row.expense_date === yesterday ? "Yesterday" : row.expense_date,
+        expenseDate: row.expense_date,
         icon: row.category === "Food" ? "🍜" : row.category === "Travel" ? "🚌" : row.category === "Study" ? "📖" : "🛍️"
       })));
       const { data: budgetRow } = await supabase.from("budgets")
@@ -138,7 +139,7 @@ export default function App() {
     if (!authUser) localStorage.setItem("opesora-budget", String(budget));
   }, [budget, authUser]);
 
-  const spent = useMemo(() => expenses.reduce((sum, item) => sum + Number(item.amount), 0), [expenses]);
+  const spent = useMemo(() => expenses.filter((item) => isCurrentMonthExpense(item)).reduce((sum, item) => sum + Number(item.amount), 0), [expenses]);
   const daysRemaining = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate() - new Date().getDate() + 1;
   const safeToday = Math.max(0, Math.floor((budget - spent) / daysRemaining));
   const todayLabel = new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long" }).format(new Date()).toUpperCase() + " · YOUR MONEY CHECK-IN";
@@ -147,7 +148,8 @@ export default function App() {
   async function addExpense(event) {
     event.preventDefault();
     if (!form.title.trim() || !Number(form.amount) || Number(form.amount) <= 0) return;
-    const expense = { ...form, amount: Number(form.amount), date: "Today", icon: form.category === "Food" ? "🍜" : form.category === "Travel" ? "🚌" : form.category === "Study" ? "📖" : "🛍️" };
+    const expenseDate = new Date().toLocaleDateString("en-CA");
+    const expense = { ...form, amount: Number(form.amount), date: "Today", expenseDate, icon: form.category === "Food" ? "🍜" : form.category === "Travel" ? "🚌" : form.category === "Study" ? "📖" : "🛍️" };
     if (authUser && supabase) {
       const { data, error } = await supabase.from("expenses").insert({
         user_id: authUser.id,
