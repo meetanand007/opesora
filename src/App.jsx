@@ -4,7 +4,7 @@ const ChatAssistant = lazy(() => import("./ChatAssistant"));
 const BudgetsPage = lazy(() => import("./WorkspacePages").then((module) => ({ default: module.BudgetsPage })));
 const GroupSplitPage = lazy(() => import("./WorkspacePages").then((module) => ({ default: module.GroupSplitPage })));
 import { supabase } from "./supabaseClient";
-import { isCurrentMonthExpense } from "./finance.js";
+import { getMonthlySpendingInsights } from "./finance.js";
 import {
   ArrowDownLeft, ArrowUpRight, Bell, ChevronDown, CircleHelp,
   CreditCard, LayoutDashboard, Plus, Search, Settings2, Sparkles,
@@ -166,24 +166,11 @@ export default function App() {
     if (!authUser) localStorage.setItem("opesora-budget", String(budget));
   }, [budget, authUser]);
 
-  const currentMonthExpenses = useMemo(() => expenses.filter((item) => isCurrentMonthExpense(item)), [expenses]);
-  const spent = useMemo(() => currentMonthExpenses.reduce((sum, item) => sum + Number(item.amount), 0), [currentMonthExpenses]);
-  const categoryInsights = useMemo(() => {
-    const totals = currentMonthExpenses.reduce((result, item) => {
-      const category = item.category || "Other";
-      result[category] = (result[category] || 0) + Number(item.amount || 0);
-      return result;
-    }, {});
-    return Object.entries(totals)
-      .map(([category, amount]) => ({ category, amount }))
-      .sort((a, b) => b.amount - a.amount);
-  }, [currentMonthExpenses]);
+  const monthlyInsights = useMemo(() => getMonthlySpendingInsights(expenses), [expenses]);
+  const spent = monthlyInsights.spent;
+  const categoryInsights = monthlyInsights.categories;
   const topCategory = categoryInsights[0] || null;
-  const today = new Date();
-  const daysElapsed = today.getDate();
-  const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
-  const averageDailySpend = spent / Math.max(1, daysElapsed);
-  const projectedMonthSpend = averageDailySpend * daysInMonth;
+  const { daysElapsed, daysInMonth, averageDailySpend, projectedMonthSpend } = monthlyInsights;
   const daysRemaining = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate() - new Date().getDate() + 1;
   const safeToday = Math.max(0, Math.floor((budget - spent) / daysRemaining));
   const todayLabel = new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long" }).format(new Date()).toUpperCase() + " · YOUR MONEY CHECK-IN";
