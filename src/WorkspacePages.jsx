@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Users, Wallet, Check, Circle } from "lucide-react";
-import { splitEqualAmount } from "./finance.js";
+import { splitEqualAmount, isCurrentMonthExpense } from "./finance.js";
 
 const cash = (n) => new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(Number(n)||0);
 const cats = ["Food","Travel","Study","Shopping","Other"];
@@ -12,7 +12,7 @@ export function BudgetsPage({authUser,supabase,budget,setBudget,expenses,saveOve
  const [draft,setDraft]=useState({});
  const [notice,setNotice]=useState("");
  const [busy,setBusy]=useState(false);
- const totals=useMemo(()=>expenses.reduce((a,e)=>{const c=cats.includes(e.category)?e.category:"Other";a[c]=(a[c]||0)+Number(e.amount||0);return a;},{}),[expenses]);
+ const totals=useMemo(()=>expenses.filter((e)=>isCurrentMonthExpense(e)).reduce((a,e)=>{const c=cats.includes(e.category)?e.category:"Other";a[c]=(a[c]||0)+Number(e.amount||0);return a;},{}),[expenses]);
  useEffect(()=>{if(!authUser||!supabase){const v=JSON.parse(localStorage.getItem("opesora-category-budgets")||"{}");setLimits(v);setDraft(Object.fromEntries(Object.entries(v).map(([k,n])=>[k,String(n)])));return;}let live=true;supabase.from("budgets").select("category,monthly_limit").eq("user_id",authUser.id).eq("month_start",month()).then(({data,error})=>{if(!live||error)return;const v={};(data||[]).forEach(r=>{if(r.category!=="Overall")v[r.category]=Number(r.monthly_limit);});setLimits(v);setDraft(Object.fromEntries(Object.entries(v).map(([k,n])=>[k,String(n)])));});return()=>{live=false;};},[authUser,supabase]);
  async function save(cat){const n=Number(draft[cat]);if(!Number.isFinite(n)||n<=0){setNotice("Enter a limit greater than ₹0.");return;}setBusy(true);setNotice("");if(authUser&&supabase){const q=await supabase.from("budgets").select("id").eq("user_id",authUser.id).eq("category",cat).eq("month_start",month()).maybeSingle();if(q.error){setNotice("Could not load this budget.");setBusy(false);return;}const r=q.data?await supabase.from("budgets").update({monthly_limit:n}).eq("id",q.data.id):await supabase.from("budgets").insert({user_id:authUser.id,category:cat,monthly_limit:n,month_start:month()});if(r.error){setNotice("Could not save this budget. Please retry.");setBusy(false);return;}}const next={...limits,[cat]:n};setLimits(next);localStorage.setItem("opesora-category-budgets",JSON.stringify(next));setNotice(authUser?"Category budget saved.":"Saved in this browser; sign in to sync across devices.");setBusy(false);}
  const spent=expenses.reduce((a,e)=>a+Number(e.amount||0),0);
