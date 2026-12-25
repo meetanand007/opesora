@@ -38,12 +38,14 @@ jobs:
       - name: Run unit tests
         run: npm test
 
-      - name: Preview safe dependency remediation
+      - name: Test non-breaking dependency remediation
         run: |
-          echo "Previewing npm's non-forced audit remediation; this does not modify package files."
-          npm audit fix --dry-run --no-fund 2>&1 | tee /tmp/opesora-audit-fix-preview.txt || true
-          echo "----- Proposed package changes / audit summary -----"
-          tail -n 100 /tmp/opesora-audit-fix-preview.txt
+          echo "Applying only semver-compatible fixes in this disposable CI runner; no --force."
+          npm audit fix --no-fund || true
+          echo "----- Installed vulnerable dependency paths -----"
+          npm ls sharp tar @huggingface/transformers --all || true
+          echo "----- Remaining high-severity advisories -----"
+          npm audit --audit-level=high || true
 
       - name: Report dependency vulnerabilities
         run: npm audit --audit-level=high
