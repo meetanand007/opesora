@@ -8,7 +8,7 @@ import { isCurrentMonthExpense } from "./finance.js";
 import {
   ArrowDownLeft, ArrowUpRight, Bell, ChevronDown, CircleHelp,
   CreditCard, LayoutDashboard, Plus, Search, Settings2, Sparkles,
-  Target, Users, Wallet, X, PiggyBank, TrendingUp, Bot
+  Target, Users, Wallet, X, PiggyBank, TrendingUp, Bot, Pencil, Trash2
 } from "lucide-react";
 
 const initialExpenses = [
@@ -63,6 +63,7 @@ export default function App() {
   const [budget, setBudget] = useState(() => Number(localStorage.getItem("opesora-budget")) || 12000);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ title: "", category: "Food", amount: "" });
+  const [editingExpenseId, setEditingExpenseId] = useState(null);
   const [activeNav, setActiveNav] = useState("Overview");
   const [query, setQuery] = useState("");
   const [authUser, setAuthUser] = useState(null);
@@ -148,9 +149,16 @@ export default function App() {
   async function addExpense(event) {
     event.preventDefault();
     if (!form.title.trim() || !Number(form.amount) || Number(form.amount) <= 0) return;
-    const expenseDate = new Date().toLocaleDateString("en-CA");
-    const expense = { ...form, amount: Number(form.amount), date: "Today", expenseDate, icon: form.category === "Food" ? "🍜" : form.category === "Travel" ? "🚌" : form.category === "Study" ? "📖" : "🛍️" };
-    if (authUser && supabase) {
+    const expenseDate = editingExpenseId ? (expenses.find((item) => item.id === editingExpenseId)?.expenseDate || expenses.find((item) => item.id === editingExpenseId)?.expense_date || new Date().toLocaleDateString("en-CA")) : new Date().toLocaleDateString("en-CA");
+    const expense = { ...form, amount: Number(form.amount), date: editingExpenseId ? (expenses.find((item) => item.id === editingExpenseId)?.date || expenseDate) : "Today", expenseDate, icon: form.category === "Food" ? "🍜" : form.category === "Travel" ? "🚌" : form.category === "Study" ? "📖" : "🛍️" };
+    if (editingExpenseId) {
+      if (authUser && supabase) {
+        const { error } = await supabase.from("expenses").update({ amount: expense.amount, category: expense.category, note: expense.title }).eq("id", editingExpenseId).eq("user_id", authUser.id);
+        if (error) { setCloudStatus("SAVE FAILED"); return; }
+        setCloudStatus("CLOUD SYNC");
+      }
+      setExpenses((items) => items.map((item) => item.id === editingExpenseId ? { ...item, ...expense, id: editingExpenseId } : item));
+    } else if (authUser && supabase) {
       const { data, error } = await supabase.from("expenses").insert({
         user_id: authUser.id,
         amount: expense.amount,
@@ -169,7 +177,24 @@ export default function App() {
       setExpenses((items) => [{ ...expense, id: Date.now() }, ...items]);
     }
     setForm({ title: "", category: "Food", amount: "" });
+    setEditingExpenseId(null);
     setShowForm(false);
+  }
+
+  function editExpense(item) {
+    setEditingExpenseId(item.id);
+    setForm({ title: item.title, category: item.category, amount: String(item.amount) });
+    setShowForm(true);
+  }
+
+  async function deleteExpense(item) {
+    if (!window.confirm(`Delete “${item.title}” (${money(item.amount)})? This cannot be undone.`)) return;
+    if (authUser && supabase) {
+      const { error } = await supabase.from("expenses").delete().eq("id", item.id).eq("user_id", authUser.id);
+      if (error) { setCloudStatus("DELETE FAILED"); return; }
+      setCloudStatus("CLOUD SYNC");
+    }
+    setExpenses((items) => items.filter((entry) => entry.id !== item.id));
   }
 
   async function saveBudget() {
@@ -229,7 +254,7 @@ export default function App() {
           <section className="panel all-transactions-panel">
             <div className="panel-heading"><div><h2>All transactions</h2><p>Your recorded money moves, newest first</p></div><span className="transaction-count">{filtered.length} shown</span></div>
             <div className="search-box"><Search size={16}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search expenses"/></div>
-            <div className="transaction-list full-transaction-list">{filtered.length ? filtered.map((item) => <div className="transaction" key={item.id}><div className="transaction-emoji">{item.icon}</div><div className="transaction-info"><b>{item.title}</b><span>{item.category} · {item.date}</span></div><strong>-{money(item.amount)}</strong></div>) : <div className="empty-state">No matching expenses yet.</div>}</div>
+            <div className="transaction-list full-transaction-list">{filtered.length ? filtered.map((item) => <div className="transaction transaction-manage" key={item.id}><div className="transaction-emoji">{item.icon}</div><div className="transaction-info"><b>{item.title}</b><span>{item.category} · {item.date}</span></div><strong>-{money(item.amount)}</strong><div className="transaction-actions"><button type="button" onClick={() => editExpense(item)} aria-label={`Edit ${item.title}`} title="Edit expense"><Pencil size={15}/></button><button type="button" onClick={() => deleteExpense(item)} aria-label={`Delete ${item.title}`} title="Delete expense"><Trash2 size={15}/></button></div></div>) : <div className="empty-state">No matching expenses yet.</div>}</div>
           </section>
         </> : <>          <section className="hero-card"><div className="hero-copy"><div className="hero-label"><Wallet size={15}/> SAFE TO SPEND TODAY</div><div className="hero-amount">{money(safeToday)}</div><p>A simple daily guide based on your remaining monthly budget.</p><div className="hero-foot"><span><span className="pulse-dot"/> You're in control</span><span>Monthly plan <b>{money(budget)}</b></span></div></div><div className="hero-art" aria-hidden="true"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="coin coin-back">₹</div><div className="coin coin-front">₹</div><div className="art-spark">✳</div></div></section>
 
@@ -272,7 +297,7 @@ export default function App() {
       </main>
 
       {showAuth && <AuthPanel onClose={() => setShowAuth(false)} />}
-      {showForm && <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setShowForm(false)}><form className="expense-modal" onSubmit={addExpense}><div className="modal-heading"><div><span className="eyebrow">NEW MONEY MOVE</span><h2>Add an expense</h2></div><button type="button" className="icon-button" onClick={() => setShowForm(false)} aria-label="Close"><X size={18}/></button></div><label>What did you spend on?<input autoFocus placeholder="e.g. Lunch, bus pass..." value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}/></label><div className="form-row"><label>Amount (₹)<input type="number" min="1" placeholder="0" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })}/></label><label>Category<select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option>Food</option><option>Travel</option><option>Study</option><option>Shopping</option></select></label></div><button className="primary-button full-button" type="submit">Save expense <ArrowUpRight size={16}/></button><p className="local-note">{authUser ? "Saved to your private Opesora account." : "Saved in this browser only. Sign in to enable cloud saving."}</p></form></div>}
+      {showForm && <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setShowForm(false)}><form className="expense-modal" onSubmit={addExpense}><div className="modal-heading"><div><span className="eyebrow">{editingExpenseId ? "UPDATE MONEY MOVE" : "NEW MONEY MOVE"}</span><h2>{editingExpenseId ? "Edit expense" : "Add an expense"}</h2></div><button type="button" className="icon-button" onClick={() => setShowForm(false)} aria-label="Close"><X size={18}/></button></div><label>What did you spend on?<input autoFocus placeholder="e.g. Lunch, bus pass..." value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}/></label><div className="form-row"><label>Amount (₹)<input type="number" min="1" placeholder="0" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })}/></label><label>Category<select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option>Food</option><option>Travel</option><option>Study</option><option>Shopping</option></select></label></div><button className="primary-button full-button" type="submit">{editingExpenseId ? "Save changes" : "Save expense"} <ArrowUpRight size={16}/></button>{editingExpenseId && <button type="button" className="secondary-button full-button" onClick={() => { setShowForm(false); setEditingExpenseId(null); setForm({ title: "", category: "Food", amount: "" }); }}>Cancel editing</button>}<p className="local-note">{authUser ? "Saved to your private Opesora account." : "Saved in this browser only. Sign in to enable cloud saving."}</p></form></div>}
       </div>
     </>
   );
