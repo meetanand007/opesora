@@ -7,11 +7,24 @@ export async function loadLocalAssistant(onProgress = () => {}) {
     generatorPromise = (async () => {
       const { pipeline } = await import("@huggingface/transformers");
       const hasWebGPU = typeof navigator !== "undefined" && Boolean(navigator.gpu);
-      const options = hasWebGPU
-        ? { device: "webgpu", dtype: "q4f16", progress_callback: onProgress }
-        : { dtype: "q4", progress_callback: onProgress };
-      const generator = await pipeline("text-generation", MODEL_ID, options);
-      return { generator, device: hasWebGPU ? "WebGPU" : "WASM/CPU" };
+      if (hasWebGPU) {
+        try {
+          const generator = await pipeline("text-generation", MODEL_ID, {
+            device: "webgpu",
+            dtype: "q4f16",
+            progress_callback: onProgress
+          });
+          return { generator, device: "WebGPU" };
+        } catch {
+          // A browser may expose WebGPU but still lack a compatible adapter or shader support.
+          // Fall through to the portable WASM/CPU backend instead of failing outright.
+        }
+      }
+      const generator = await pipeline("text-generation", MODEL_ID, {
+        dtype: "q4",
+        progress_callback: onProgress
+      });
+      return { generator, device: "WASM/CPU" };
     })().catch((error) => {
       generatorPromise = null;
       throw error;
