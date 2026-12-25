@@ -28,6 +28,33 @@ function readExpenses() {
   }
 }
 
+
+function IntroExperience() {
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = window.setTimeout(() => setVisible(false), reduceMotion ? 350 : 4200);
+    return () => window.clearTimeout(timer);
+  }, []);
+  if (!visible) return null;
+  const introCss = ".opesora-intro{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,#24251f 0%,#171916 43%,#10120f 100%);color:#f2eee3;isolation:isolate;animation:intro-exit 1s cubic-bezier(.7,0,.2,1) 3.15s forwards}.opesora-intro:before{content:'';position:absolute;inset:-30%;background:linear-gradient(118deg,transparent 35%,#d8b66b12 48%,#f0d99d20 50%,transparent 56%);transform:translateX(-65%);animation:intro-sweep 2.2s ease-in-out .25s forwards}.intro-sheen{position:absolute;width:70vw;height:70vw;max-width:850px;max-height:850px;border:1px solid #b9954d22;border-radius:50%;box-shadow:0 0 100px #c69d4920,inset 0 0 70px #c69d4910;animation:intro-orbit 8s linear infinite}.intro-sheen:before,.intro-sheen:after{content:'';position:absolute;border:1px solid #d5b36b55;border-radius:50%;inset:8%;transform:rotate(-28deg) scaleY(.55)}.intro-sheen:after{inset:17%;border-color:#a8864738;transform:rotate(35deg) scaleY(.62)}.intro-portal{position:absolute;width:min(42vw,390px);height:min(42vw,390px);min-width:245px;min-height:245px;border:1.5px solid #d4ad5d;border-radius:50%;box-shadow:0 0 20px #c49a4c25,inset 0 0 24px #c49a4c12;transform:scale(.72);opacity:0;animation:portal-form 1.15s cubic-bezier(.2,.8,.2,1) .35s forwards,portal-expand 1.05s cubic-bezier(.65,0,.2,1) 2.55s forwards}.intro-portal:before{content:'';position:absolute;inset:10px;border:1px solid #c6a15b50;border-radius:50%;transform:rotateX(66deg) rotate(-18deg)}.intro-portal:after{content:'';position:absolute;left:50%;top:-3px;width:7px;height:7px;border-radius:50%;background:#f1d18b;box-shadow:0 0 14px 4px #d5ad5b;transform:translateX(-50%);animation:intro-orbit-dot 3s linear infinite}.intro-brand{position:relative;z-index:2;display:grid;justify-items:center;gap:13px;opacity:0;transform:translateY(12px);animation:intro-brand-in .8s ease 1.05s forwards}.intro-symbol{height:43px;display:flex;align-items:end;gap:5px}.intro-symbol i{display:block;width:9px;border-radius:2px 2px 0 0;background:linear-gradient(180deg,#f0d99d,#c39a4c);box-shadow:0 0 15px #d0a65025}.intro-symbol i:nth-child(1){height:19px}.intro-symbol i:nth-child(2){height:29px}.intro-symbol i:nth-child(3){height:41px;position:relative}.intro-symbol i:nth-child(3):after{content:'';position:absolute;width:17px;height:3px;right:-2px;top:-2px;background:#f0d99d;transform:rotate(-38deg);transform-origin:right}.intro-wordmark{font:500 clamp(25px,4vw,39px) Manrope,sans-serif;letter-spacing:.24em;padding-left:.24em;color:#eee8d8}.intro-tagline{font-size:9px;letter-spacing:.38em;padding-left:.38em;color:#b9a477}.intro-skip{position:absolute;z-index:5;right:25px;top:23px;border:1px solid #a58b514d;background:#171914aa;color:#d7c69e;border-radius:30px;padding:8px 13px;font:500 11px DM Sans,sans-serif;cursor:pointer;backdrop-filter:blur(8px)}.intro-skip:hover{border-color:#d8b66b;color:#fff0c6}.intro-floor{position:absolute;bottom:15%;width:min(75vw,780px);height:1px;background:linear-gradient(90deg,transparent,#b58e4a88,#f0d99d,#b58e4a88,transparent);box-shadow:0 0 24px #c69d4938;animation:intro-floor 1.3s ease .4s both}.intro-caption{position:absolute;top:calc(50% + min(25vw,205px));font-size:9px;letter-spacing:.28em;color:#8e8878;opacity:0;animation:intro-caption-in .7s ease 1.45s forwards}@keyframes intro-sweep{to{transform:translateX(65%)}}@keyframes intro-orbit{to{transform:rotate(360deg)}}@keyframes portal-form{to{opacity:1;transform:scale(1)}}@keyframes portal-expand{to{transform:scale(7);opacity:0;border-color:#f0d99d}}@keyframes intro-orbit-dot{to{transform:translateX(-50%) rotate(360deg)}}@keyframes intro-brand-in{to{opacity:1;transform:translateY(0)}}@keyframes intro-floor{from{opacity:0;transform:scaleX(.35)}to{opacity:1;transform:scaleX(1)}}@keyframes intro-caption-in{to{opacity:1}}@keyframes intro-exit{to{opacity:0;visibility:hidden;pointer-events:none}}@media(max-width:640px){.intro-portal{width:270px;height:270px}.intro-sheen{width:105vw;height:105vw}.intro-caption{top:calc(50% + 155px)}.intro-skip{right:15px;top:15px}}@media(prefers-reduced-motion:reduce){.opesora-intro{animation:none;opacity:0;visibility:hidden;pointer-events:none}.intro-sheen,.intro-portal,.intro-brand,.intro-floor,.intro-caption,.opesora-intro:before{animation:none!important}}";
+  return (
+    <div className="opesora-intro" role="status" aria-label="Opening Opesora">
+      <style>{introCss}</style>
+      <button className="intro-skip" onClick={() => setVisible(false)}>Skip intro ↗</button>
+      <div className="intro-sheen" aria-hidden="true"/>
+      <div className="intro-portal" aria-hidden="true"/>
+      <div className="intro-brand">
+        <div className="intro-symbol" aria-hidden="true"><i/><i/><i/></div>
+        <div className="intro-wordmark">OPESORA</div>
+        <div className="intro-tagline">PLAN · TRACK · GROW</div>
+      </div>
+      <div className="intro-floor" aria-hidden="true"/>
+      <div className="intro-caption">A CLEARER WAY TO MANAGE YOUR MONEY</div>
+    </div>
+  );
+}
+
 export default function App() {
   const [expenses, setExpenses] = useState(readExpenses);
   const [budget, setBudget] = useState(() => Number(localStorage.getItem("opesora-budget")) || 12000);
@@ -158,7 +185,9 @@ export default function App() {
   ];
 
   return (
-    <div className="app-shell">
+    <>
+      <IntroExperience />
+      <div className="app-shell">
       <aside className="sidebar">
         <a className="brand" href="#" onClick={() => setActiveNav("Overview")}><span className="brand-mark">o</span><span>opesora<span className="brand-dot">.</span></span></a>
         <div className="workspace-label">YOUR MONEY SPACE</div>
@@ -230,6 +259,7 @@ export default function App() {
 
       {showAuth && <AuthPanel onClose={() => setShowAuth(false)} />}
       {showForm && <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setShowForm(false)}><form className="expense-modal" onSubmit={addExpense}><div className="modal-heading"><div><span className="eyebrow">NEW MONEY MOVE</span><h2>Add an expense</h2></div><button type="button" className="icon-button" onClick={() => setShowForm(false)} aria-label="Close"><X size={18}/></button></div><label>What did you spend on?<input autoFocus placeholder="e.g. Lunch, bus pass..." value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}/></label><div className="form-row"><label>Amount (₹)<input type="number" min="1" placeholder="0" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })}/></label><label>Category<select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option>Food</option><option>Travel</option><option>Study</option><option>Shopping</option></select></label></div><button className="primary-button full-button" type="submit">Save expense <ArrowUpRight size={16}/></button><p className="local-note">{authUser ? "Saved to your private Opesora account." : "Saved in this browser only. Sign in to enable cloud saving."}</p></form></div>}
-    </div>
+      </div>
+    </>
   );
 }
