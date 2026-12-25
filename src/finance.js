@@ -1,0 +1,16 @@
+export function splitEqualAmount(amount, people, payer) {
+  const members = [...new Set((people || []).map((name) => String(name).trim()).filter(Boolean))];
+  const total = Number(amount);
+  if (!Number.isFinite(total) || total <= 0) throw new RangeError("Amount must be greater than zero.");
+  if (members.length < 2) throw new RangeError("At least two people are required.");
+  const payerName = String(payer || "").trim() || members[0];
+  const participants = members.includes(payerName) ? members : [payerName, ...members];
+  const totalPaise = Math.round(total * 100);
+  const basePaise = Math.floor(totalPaise / participants.length);
+  const extraPaise = totalPaise % participants.length;
+  return participants.map((person_name, index) => ({
+    person_name,
+    share_amount: (basePaise + (index < extraPaise ? 1 : 0)) / 100,
+    is_settled: person_name === payerName,
+  }));
+}
