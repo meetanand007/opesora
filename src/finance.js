@@ -29,3 +29,42 @@ export function isCurrentMonthExpense(expense, now = new Date()) {
   if (typeof expenseDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(expenseDate)) return false;
   return expenseDate.slice(0, 7) === `${year}-${month}`;
 }
+
+
+export function calculateGroupBalances(rows = [], shares = []) {
+  const balances = new Map();
+  const toPaise = (value) => {
+    const amount = Number(value);
+    return Number.isFinite(amount) ? Math.round(amount * 100) : 0;
+  };
+  const add = (person, amount) => {
+    if (!person) return;
+    balances.set(person, (balances.get(person) || 0) + amount);
+  };
+
+  for (const row of rows) {
+    const payer = String(row.paid_by || "").trim();
+    if (!payer) continue;
+    add(payer, toPaise(row.total_amount));
+
+    for (const share of shares) {
+      if (share.group_expense_id !== row.id) continue;
+      const person = String(share.person_name || "").trim();
+      if (!person) continue;
+      const amount = toPaise(share.share_amount);
+      add(person, -amount);
+
+      if (person !== payer && share.is_settled) {
+        add(person, amount);
+        add(payer, -amount);
+      }
+    }
+  }
+
+  return [...balances.entries()]
+    .map(([person_name, paise]) => ({
+      person_name,
+      net_balance: paise / 100,
+    }))
+    .sort((a, b) => a.person_name.localeCompare(b.person_name));
+}
