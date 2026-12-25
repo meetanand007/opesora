@@ -70,3 +70,43 @@
 .model-progress{height:5px;background:#35382f;border-radius:8px;overflow:hidden}
 .model-progress span{display:block;height:100%;background:var(--gold);transition:width .2s}
 .model-ready{color:#b9d2a9!important}
+
+/* Dedicated transaction history + restrained money motion */
+.transactions-overview{margin-top:43px;position:relative;overflow:hidden;border:1px solid #55482f;border-radius:15px;padding:27px 30px;background:radial-gradient(ellipse at 88% 20%,#49402b 0%,#29271f 38%,#1b1d19 78%);animation:pageReveal .55s ease both}
+.transactions-intro{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.transactions-intro h2{font:700 clamp(24px,3vw,34px) Manrope,sans-serif;letter-spacing:-1.2px;margin:9px 0 6px;color:#f0e5c9}
+.transactions-intro p{font-size:12px;color:#b1ad9f;margin:0}
+.transaction-total{min-width:175px;padding:14px 17px;border:1px solid #685735;background:#17191488;border-radius:11px;display:grid;gap:5px}
+.transaction-total span,.transaction-total small{font-size:9px;letter-spacing:1px;color:#aaa18b}
+.transaction-total strong{font:800 25px Manrope,sans-serif;color:var(--gold2)}
+.transaction-total small{letter-spacing:0;color:#9b9d91}
+.transaction-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}
+.transaction-summary article{display:grid;gap:7px;padding:15px 17px;border:1px solid #34372f;background:#191c18;border-radius:10px}
+.transaction-summary article span{font-size:10px;color:#a6a99d}
+.transaction-summary article strong{font:700 21px Manrope,sans-serif;color:#eee9dc}
+.transaction-summary article small{font-size:9px;color:#777d71}
+.all-transactions-panel{margin-top:16px;animation:pageReveal .65s ease both}
+.transaction-count{font-size:9px;color:var(--gold2);border:1px solid #50452e;border-radius:20px;padding:6px 9px}
+.full-transaction-list .transaction{padding:15px 8px;transition:background .2s,transform .2s;animation:transactionEnter .42s ease both}
+.full-transaction-list .transaction:hover{background:#22251f;transform:translateX(4px)}
+.full-transaction-list .transaction:nth-child(2){animation-delay:.04s}
+.full-transaction-list .transaction:nth-child(3){animation-delay:.08s}
+.full-transaction-list .transaction:nth-child(4){animation-delay:.12s}
+.full-transaction-list .transaction:nth-child(5){animation-delay:.16s}
+.hero-art .coin-front{animation:coinFloat 4.2s ease-in-out infinite,coinTurn 8s ease-in-out infinite;transform-origin:center}
+.hero-art .coin-back{animation:coinFloatBack 5s ease-in-out infinite}
+.hero-art .orbit-one{animation:orbitDrift 12s linear infinite}
+.hero-art .orbit-two{animation:orbitDrift 16s linear infinite reverse}
+.hero-art .art-spark{animation:sparkle 2.4s ease-in-out infinite}
+.hero-art:before,.hero-art:after{content:"₹";position:absolute;display:grid;place-items:center;border-radius:50%;font:700 15px Georgia;color:#705a30;background:linear-gradient(145deg,#f2dda0,#b58d40);box-shadow:0 7px 18px #0007;opacity:.8;animation:smallCoinDrift 5.5s ease-in-out infinite}
+.hero-art:before{width:28px;height:28px;left:18px;top:47px}
+.hero-art:after{width:21px;height:21px;left:51px;bottom:32px;font-size:11px;animation-delay:-2.2s}
+@keyframes coinFloat{0%,100%{translate:0 0;rotate:-10deg}50%{translate:0 -12px;rotate:4deg}}
+@keyframes coinTurn{0%,100%{scale:1}50%{scale:1.05}}
+@keyframes coinFloatBack{0%,100%{translate:0 0}50%{translate:5px -9px}}
+@keyframes orbitDrift{from{rotate:0deg}to{rotate:360deg}}
+@keyframes sparkle{0%,100%{opacity:.45;scale:.8}50%{opacity:1;scale:1.25}}
+@keyframes smallCoinDrift{0%,100%{translate:0 0;rotate:0deg}50%{translate:8px -13px;rotate:24deg}}
+@keyframes pageReveal{from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}
+@keyframes transactionEnter{from{opacity:0;translate:0 7px}to{opacity:1;translate:0 0}}
+@media(max-width:640px){.transactions-overview{margin-top:28px;padding:20px 17px}.transactions-intro{align-items:flex-start;flex-direction:column}.transaction-total{width:100%}.transaction-summary{grid-template-columns:1fr 1fr}.transaction-summary article:last-child{grid-column:span 2}.transaction-summary article{padding:13px}.transaction-summary article strong{font-size:18px}}
