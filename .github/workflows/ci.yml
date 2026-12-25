@@ -34,13 +34,15 @@ jobs:
 
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+        env:
+          # Opesora uses the browser runtime; skip downloading optional native CUDA binaries in CI.
+          ONNXRUNTIME_NODE_INSTALL: skip
 
       - name: Run unit tests
         run: npm test
 
-      - name: Report dependency vulnerabilities
+      - name: Enforce dependency security audit
         run: npm audit --audit-level=high
-        continue-on-error: true
 
       - name: Build Opesora
         run: npm run build
