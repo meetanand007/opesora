@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import AuthPanel from "./AuthPanel";
 const ChatAssistant = lazy(() => import("./ChatAssistant"));
 import { supabase } from "./supabaseClient";
@@ -63,19 +63,27 @@ export default function App() {
   const [activeNav, setActiveNav] = useState("Overview");
   const [query, setQuery] = useState("");
   const [authUser, setAuthUser] = useState(null);
+  const authUserRef = useRef(null);
   const [showAuth, setShowAuth] = useState(false);
   const [cloudStatus, setCloudStatus] = useState("");
 
   useEffect(() => {
     if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => setAuthUser(data.session?.user ?? null));
+    supabase.auth.getSession().then(({ data }) => {
+      const currentUser = data.session?.user ?? null;
+      authUserRef.current = currentUser;
+      setAuthUser(currentUser);
+    });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       const nextUser = session?.user ?? null;
-      setAuthUser(nextUser);
-      if (!nextUser) {
-        setExpenses(readExpenses());
-        setBudget(Number(localStorage.getItem("opesora-budget")) || 12000);
+      const previousUserId = authUserRef.current?.id ?? null;
+      if (nextUser?.id !== previousUserId) {
+        setExpenses(nextUser ? [] : readExpenses());
+        setBudget(nextUser ? 12000 : (Number(localStorage.getItem("opesora-budget")) || 12000));
+        setCloudStatus(nextUser ? "SYNCING" : "");
       }
+      authUserRef.current = nextUser;
+      setAuthUser(nextUser);
     });
     return () => subscription.unsubscribe();
   }, []);
