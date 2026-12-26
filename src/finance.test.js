@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { splitEqualAmount, isCurrentMonthExpense, calculateGroupBalances, getMonthlySpendingInsights, getCurrentMonthExpenses, isValidCloudExpenseRecord, isValidLocalExpenseRecord, filterValidLocalExpenseRecords, isValidCloudCategoryBudgetRecord, isValidCloudGroupRecord, isValidCloudGroupExpenseRecord, isValidCloudGroupShareRecord, groupSharesMatchExpenses, localDateKey, parsePositiveBudget } from "./finance.js";
+import { splitEqualAmount, isCurrentMonthExpense, calculateGroupBalances, getMonthlySpendingInsights, getCurrentMonthExpenses, isValidCloudExpenseRecord, isValidLocalExpenseRecord, filterValidLocalExpenseRecords, requiresLocalExpenseRecovery, isValidCloudCategoryBudgetRecord, isValidCloudGroupRecord, isValidCloudGroupExpenseRecord, isValidCloudGroupShareRecord, groupSharesMatchExpenses, localDateKey, parsePositiveBudget } from "./finance.js";
 
 test("splits ₹100 across three people without losing paise", () => {
   const shares = splitEqualAmount(100, ["Aarav", "Diya", "You"], "Aarav");
@@ -176,6 +176,17 @@ test("rejects duplicate local expense identifiers as an ambiguous record set", (
   assert.deepEqual(filterValidLocalExpenseRecords([first, second, unique]), [unique]);
   assert.deepEqual(filterValidLocalExpenseRecords([first]), [first]);
   assert.deepEqual(filterValidLocalExpenseRecords(null), []);
+});
+
+test("detects local expense data that must be backed up before replacement", () => {
+  const valid = { id: 1, title: "Lunch", category: "Food", amount: 100, date: "Today" };
+  assert.equal(requiresLocalExpenseRecovery(JSON.stringify([valid])), false);
+  assert.equal(requiresLocalExpenseRecovery(JSON.stringify([])), false);
+  assert.equal(requiresLocalExpenseRecovery(JSON.stringify([{ ...valid, id: "" }])), true);
+  assert.equal(requiresLocalExpenseRecovery(JSON.stringify([valid, { ...valid, title: "Duplicate" }])), true);
+  assert.equal(requiresLocalExpenseRecovery("{malformed"), true);
+  assert.equal(requiresLocalExpenseRecovery(JSON.stringify({ id: 1 })), true);
+  assert.equal(requiresLocalExpenseRecovery(null), false);
 });
 
 test("accepts only complete, positive cloud expense records", () => {
