@@ -325,8 +325,19 @@ export default function App() {
   }
 
   async function signOut() {
-    if (supabase) await supabase.auth.signOut();
-    setCloudStatus("");
+    try {
+      if (supabase) {
+        const { error } = await supabase.auth.signOut();
+        if (error) throw error;
+      }
+      setCloudStatus("");
+      setCloudError("");
+      setCloudCanRetry(false);
+    } catch {
+      setCloudStatus("SIGN OUT FAILED");
+      setCloudError("We couldn’t sign you out because the connection failed. Please retry.");
+      setCloudCanRetry(false);
+    }
   }
 
   const nav = [
