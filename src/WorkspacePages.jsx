@@ -16,7 +16,26 @@ export function BudgetsPage({authUser,supabase,budget,setBudget,expenses,saveOve
  const [loadRetry,setLoadRetry]=useState(0);
  const totals=useMemo(()=>expenses.filter((e)=>isCurrentMonthExpense(e)).reduce((a,e)=>{const c=cats.includes(e.category)?e.category:"Other";a[c]=(a[c]||0)+Number(e.amount||0);return a;},{}),[expenses]);
  useEffect(()=>{setLimits({});setDraft({});setNotice("");setLoadError("");if(!authUser||!supabase){const v=JSON.parse(localStorage.getItem("opesora-category-budgets")||"{}");setLimits(v);setDraft(Object.fromEntries(Object.entries(v).map(([k,n])=>[k,String(n)])));return;}let live=true;supabase.from("budgets").select("category,monthly_limit").eq("user_id",authUser.id).eq("month_start",month()).then(({data,error})=>{if(!live)return;if(error){setLoadError("We couldn’t load your category budgets. Your saved limits haven’t been changed.");return;}const v={};(data||[]).forEach(r=>{if(r.category!=="Overall")v[r.category]=Number(r.monthly_limit);});setLimits(v);setDraft(Object.fromEntries(Object.entries(v).map(([k,n])=>[k,String(n)])));});return()=>{live=false;};},[authUser,supabase,loadRetry]);
- async function save(cat){const n=Number(draft[cat]);if(!Number.isFinite(n)||n<=0){setNotice("Enter a limit greater than ₹0.");return;}setBusy(true);setNotice("");if(authUser&&supabase){const q=await supabase.from("budgets").select("id").eq("user_id",authUser.id).eq("category",cat).eq("month_start",month()).maybeSingle();if(q.error){setNotice("Could not load this budget.");setBusy(false);return;}const r=q.data?await supabase.from("budgets").update({monthly_limit:n}).eq("id",q.data.id):await supabase.from("budgets").insert({user_id:authUser.id,category:cat,monthly_limit:n,month_start:month()});if(r.error){setNotice("Could not save this budget. Please retry.");setBusy(false);return;}}const next={...limits,[cat]:n};setLimits(next);if(!authUser)localStorage.setItem("opesora-category-budgets",JSON.stringify(next));setNotice(authUser?"Category budget saved.":"Saved in this browser; sign in to sync across devices.");setBusy(false);}
+ async function save(cat){
+  const n=Number(draft[cat]);
+  if(!Number.isFinite(n)||n<=0){setNotice("Enter a limit greater than ₹0.");return;}
+  setBusy(true);setNotice("");
+  try {
+   if(authUser&&supabase){
+    const q=await supabase.from("budgets").select("id").eq("user_id",authUser.id).eq("category",cat).eq("month_start",month()).maybeSingle();
+    if(q.error){setNotice("Could not load this budget. No changes were made.");return;}
+    const r=q.data
+      ? await supabase.from("budgets").update({monthly_limit:n}).eq("id",q.data.id).select("id,monthly_limit").maybeSingle()
+      : await supabase.from("budgets").insert({user_id:authUser.id,category:cat,monthly_limit:n,month_start:month()}).select("id,monthly_limit").single();
+    if(r.error||!r.data||Number(r.data.monthly_limit)!==n){setNotice("Could not verify that this category budget was saved. Please retry.");return;}
+   }
+   const next={...limits,[cat]:n};setLimits(next);
+   if(!authUser)localStorage.setItem("opesora-category-budgets",JSON.stringify(next));
+   setNotice(authUser?"Category budget saved.":"Saved in this browser; sign in to sync across devices.");
+  } catch {
+   setNotice("The category budget could not be saved because the connection failed. Please retry.");
+  } finally {setBusy(false);}
+}
  const spent=expenses.filter((e)=>isCurrentMonthExpense(e)).reduce((a,e)=>a+Number(e.amount||0),0);
  return <section className="workspace-page"><div className="workspace-heading"><div><span className="eyebrow">YOUR MONTH, WITH A PLAN</span><h1>Budgets that make sense.</h1><p>Set a monthly limit for your money and each spending category.</p></div><div className="workspace-heading-mark"><Wallet size={25}/></div></div>
  <div className="budget-hero panel"><div><span className="eyebrow">OVERALL MONTHLY LIMIT</span><strong>{cash(budget)}</strong><p>{cash(Math.max(0,budget-spent))} remaining · {cash(spent)} spent</p></div><div className="overall-edit"><label htmlFor="overall-budget">Monthly limit (₹)</label><input id="overall-budget" type="number" min="1" value={budget} onChange={e=>setBudget(Math.max(1,Number(e.target.value)||1))}/><button className="primary-button" onClick={saveOverallBudget}>Save overall limit</button></div></div>

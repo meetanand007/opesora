@@ -179,45 +179,56 @@ export default function App() {
   async function addExpense(event) {
     event.preventDefault();
     if (!form.title.trim() || !Number(form.amount) || Number(form.amount) <= 0) return;
-    const originalExpense = editingExpenseId ? expenses.find((item) => item.id === editingExpenseId) : null;
-    const today = new Date().toLocaleDateString("en-CA");
-    const yesterdayDate = new Date();
-    yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-    const yesterday = yesterdayDate.toLocaleDateString("en-CA");
-    const originalDate = originalExpense?.expenseDate || originalExpense?.expense_date || (originalExpense?.date === "Yesterday" ? yesterday : originalExpense?.date === "Today" ? today : originalExpense?.date);
-    const expenseDate = editingExpenseId ? (originalDate || today) : today;
-    const expense = { ...form, amount: Number(form.amount), date: editingExpenseId ? (originalExpense?.date || expenseDate) : "Today", expenseDate, icon: form.category === "Food" ? "🍜" : form.category === "Travel" ? "🚌" : form.category === "Study" ? "📖" : "🛍️" };
-    if (editingExpenseId) {
-      if (authUser && supabase) {
-        const { error } = await supabase.from("expenses").update({ amount: expense.amount, category: expense.category, note: expense.title }).eq("id", editingExpenseId).eq("user_id", authUser.id);
-        if (error) { setCloudStatus("SAVE FAILED"); setCloudError("This edit wasn’t saved to your account. Please try saving it again."); setCloudCanRetry(false); return; }
-        setCloudStatus("CLOUD SYNC"); setCloudError("");
+    try {
+      const originalExpense = editingExpenseId ? expenses.find((item) => item.id === editingExpenseId) : null;
+      const today = new Date().toLocaleDateString("en-CA");
+      const yesterdayDate = new Date();
+      yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+      const yesterday = yesterdayDate.toLocaleDateString("en-CA");
+      const originalDate = originalExpense?.expenseDate || originalExpense?.expense_date || (originalExpense?.date === "Yesterday" ? yesterday : originalExpense?.date === "Today" ? today : originalExpense?.date);
+      const expenseDate = editingExpenseId ? (originalDate || today) : today;
+      const expense = { ...form, amount: Number(form.amount), date: editingExpenseId ? (originalExpense?.date || expenseDate) : "Today", expenseDate, icon: form.category === "Food" ? "🍜" : form.category === "Travel" ? "🚌" : form.category === "Study" ? "📖" : "🛍️" };
+      if (editingExpenseId) {
+        if (authUser && supabase) {
+          const { data: updated, error } = await supabase.from("expenses").update({ amount: expense.amount, category: expense.category, note: expense.title }).eq("id", editingExpenseId).eq("user_id", authUser.id).select("id,amount,category,note").maybeSingle();
+          if (error || !updated || Number(updated.amount) !== expense.amount || updated.category !== expense.category || updated.note !== expense.title) {
+            setCloudStatus("SAVE FAILED");
+            setCloudError("We couldn’t verify that this edit was saved to your account. Your displayed transaction is unchanged; please retry.");
+            setCloudCanRetry(false);
+            return;
+          }
+          setCloudStatus("CLOUD SYNC"); setCloudError("");
+        }
+        setExpenses((items) => items.map((item) => item.id === editingExpenseId ? { ...item, ...expense, id: editingExpenseId } : item));
+      } else if (authUser && supabase) {
+        const { data, error } = await supabase.from("expenses").insert({
+          user_id: authUser.id,
+          amount: expense.amount,
+          category: expense.category,
+          note: expense.title,
+          payment_method: "other",
+          expense_date: new Date().toLocaleDateString("en-CA")
+        }).select("id").single();
+        if (error || !data?.id) {
+          setCloudStatus("SAVE FAILED");
+          setCloudError("This expense wasn’t saved to your account. Your existing transactions are unchanged; please try again.");
+          setCloudCanRetry(false);
+          return;
+        }
+        setExpenses((items) => [{ ...expense, id: data.id }, ...items]);
+        setCloudStatus("CLOUD SYNC");
+        setCloudError("");
+      } else {
+        setExpenses((items) => [{ ...expense, id: Date.now() }, ...items]);
       }
-      setExpenses((items) => items.map((item) => item.id === editingExpenseId ? { ...item, ...expense, id: editingExpenseId } : item));
-    } else if (authUser && supabase) {
-      const { data, error } = await supabase.from("expenses").insert({
-        user_id: authUser.id,
-        amount: expense.amount,
-        category: expense.category,
-        note: expense.title,
-        payment_method: "other",
-        expense_date: new Date().toLocaleDateString("en-CA")
-      }).select("id").single();
-      if (error) {
-        setCloudStatus("SAVE FAILED");
-        setCloudError("This expense wasn’t saved to your account. Your existing transactions are unchanged; please try again.");
-        setCloudCanRetry(false);
-        return;
-      }
-      setExpenses((items) => [{ ...expense, id: data.id }, ...items]);
-      setCloudStatus("CLOUD SYNC");
-      setCloudError("");
-    } else {
-      setExpenses((items) => [{ ...expense, id: Date.now() }, ...items]);
+      setForm({ title: "", category: "Food", amount: "" });
+      setEditingExpenseId(null);
+      setShowForm(false);
+    } catch {
+      setCloudStatus("SAVE FAILED");
+      setCloudError("The expense could not be saved because the connection failed. Your displayed transactions are unchanged; please retry.");
+      setCloudCanRetry(false);
     }
-    setForm({ title: "", category: "Food", amount: "" });
-    setEditingExpenseId(null);
-    setShowForm(false);
   }
 
   function editExpense(item) {
@@ -228,27 +239,45 @@ export default function App() {
 
   async function deleteExpense(item) {
     if (!window.confirm(`Delete “${item.title}” (${money(item.amount)})? This cannot be undone.`)) return;
-    if (authUser && supabase) {
-      const { error } = await supabase.from("expenses").delete().eq("id", item.id).eq("user_id", authUser.id);
-      if (error) { setCloudStatus("DELETE FAILED"); setCloudError("We couldn’t delete this expense. It is still in your account; please try again."); setCloudCanRetry(false); return; }
-      setCloudStatus("CLOUD SYNC"); setCloudError("");
+    try {
+      if (authUser && supabase) {
+        const { data: deleted, error } = await supabase.from("expenses").delete().eq("id", item.id).eq("user_id", authUser.id).select("id").maybeSingle();
+        if (error || !deleted) {
+          setCloudStatus("DELETE FAILED");
+          setCloudError("We couldn’t verify that this expense was deleted. It remains in your account view; please retry.");
+          setCloudCanRetry(false);
+          return;
+        }
+        setCloudStatus("CLOUD SYNC"); setCloudError("");
+      }
+      setExpenses((items) => items.filter((entry) => entry.id !== item.id));
+    } catch {
+      setCloudStatus("DELETE FAILED");
+      setCloudError("The expense could not be deleted because the connection failed. It remains in your account view; please retry.");
+      setCloudCanRetry(false);
     }
-    setExpenses((items) => items.filter((entry) => entry.id !== item.id));
   }
 
   async function saveBudget() {
     if (!authUser || !supabase) return;
-    const monthStart = new Date().toLocaleDateString("en-CA").slice(0, 7) + "-01";
-    const { data: existing, error: readError } = await supabase.from("budgets")
-      .select("id").eq("user_id", authUser.id).eq("category", "Overall")
-      .eq("month_start", monthStart).maybeSingle();
-    if (readError) { setCloudStatus("SAVE FAILED"); setCloudError("We couldn’t check your saved budget. Please try adjusting it again."); setCloudCanRetry(false); return; }
-    const result = existing
-      ? await supabase.from("budgets").update({ monthly_limit: budget }).eq("id", existing.id)
-      : await supabase.from("budgets").insert({ user_id: authUser.id, category: "Overall", monthly_limit: budget, month_start: monthStart });
-    setCloudStatus(result.error ? "SAVE FAILED" : "CLOUD SYNC");
-    setCloudError(result.error ? "Your budget change wasn’t saved to your account. Please try again." : "");
-    setCloudCanRetry(false);
+    try {
+      const monthStart = new Date().toLocaleDateString("en-CA").slice(0, 7) + "-01";
+      const { data: existing, error: readError } = await supabase.from("budgets")
+        .select("id").eq("user_id", authUser.id).eq("category", "Overall")
+        .eq("month_start", monthStart).maybeSingle();
+      if (readError) { setCloudStatus("SAVE FAILED"); setCloudError("We couldn’t check your saved budget. Please try adjusting it again."); setCloudCanRetry(false); return; }
+      const result = existing
+        ? await supabase.from("budgets").update({ monthly_limit: budget }).eq("id", existing.id).select("id,monthly_limit").maybeSingle()
+        : await supabase.from("budgets").insert({ user_id: authUser.id, category: "Overall", monthly_limit: budget, month_start: monthStart }).select("id,monthly_limit").single();
+      const saved = !result.error && result.data && Number(result.data.monthly_limit) === Number(budget);
+      setCloudStatus(saved ? "CLOUD SYNC" : "SAVE FAILED");
+      setCloudError(saved ? "" : "We couldn’t verify that your budget change was saved. Please try again.");
+      setCloudCanRetry(false);
+    } catch {
+      setCloudStatus("SAVE FAILED");
+      setCloudError("Your budget change could not be saved because the connection failed. Please retry.");
+      setCloudCanRetry(false);
+    }
   }
 
   async function signOut() {
