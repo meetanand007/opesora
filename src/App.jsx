@@ -87,6 +87,11 @@ export default function App() {
       const currentUser = data.session?.user ?? null;
       authUserRef.current = currentUser;
       setAuthUser(currentUser);
+    }).catch(() => {
+      if (authEventReceivedRef.current) return;
+      setCloudStatus("SYNC ISSUE");
+      setCloudError("We couldn’t verify your sign-in session. Check your connection and retry.");
+      setCloudCanRetry(false);
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       authEventReceivedRef.current = true;
@@ -113,6 +118,7 @@ export default function App() {
     if (!authUser || !supabase) return;
     let cancelled = false;
     async function loadCloudData() {
+      try {
       setCloudStatus("SYNCING");
       setCloudError("");
       setCloudCanRetry(false);
@@ -156,6 +162,12 @@ export default function App() {
       }
       if (budgetRow) setBudget(Number(budgetRow.monthly_limit));
       setCloudStatus("CLOUD SYNC");
+      } catch {
+        if (cancelled || !isCurrentAccount(authUser.id)) return;
+        setCloudStatus("SYNC ISSUE");
+        setCloudError("We couldn’t finish syncing your account. Check your connection and try syncing again.");
+        setCloudCanRetry(true);
+      }
     }
     loadCloudData();
     return () => { cancelled = true; };
@@ -313,8 +325,19 @@ export default function App() {
   }
 
   async function signOut() {
-    if (supabase) await supabase.auth.signOut();
-    setCloudStatus("");
+    try {
+      if (supabase) {
+        const { error } = await supabase.auth.signOut();
+        if (error) throw error;
+      }
+      setCloudStatus("");
+      setCloudError("");
+      setCloudCanRetry(false);
+    } catch {
+      setCloudStatus("SIGN OUT FAILED");
+      setCloudError("We couldn’t sign you out because the connection failed. Please retry.");
+      setCloudCanRetry(false);
+    }
   }
 
   const nav = [
