@@ -16,6 +16,12 @@ export function splitEqualAmount(amount, people, payer) {
 }
 
 
+export function parsePositiveBudget(value, fallback = 12000) {
+  const budget = Number(value);
+  return Number.isFinite(budget) && budget > 0 ? budget : fallback;
+}
+
+
 export function localDateKey(date = new Date()) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
