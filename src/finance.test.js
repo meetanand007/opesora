@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { splitEqualAmount, isCurrentMonthExpense, calculateGroupBalances, getMonthlySpendingInsights, getCurrentMonthExpenses, isValidCloudExpenseRecord, isValidCloudCategoryBudgetRecord, localDateKey, parsePositiveBudget } from "./finance.js";
+import { splitEqualAmount, isCurrentMonthExpense, calculateGroupBalances, getMonthlySpendingInsights, getCurrentMonthExpenses, isValidCloudExpenseRecord, isValidCloudCategoryBudgetRecord, isValidCloudGroupRecord, isValidCloudGroupExpenseRecord, isValidCloudGroupShareRecord, groupSharesMatchExpenses, localDateKey, parsePositiveBudget } from "./finance.js";
 
 test("splits ₹100 across three people without losing paise", () => {
   const shares = splitEqualAmount(100, ["Aarav", "Diya", "You"], "Aarav");
@@ -181,4 +181,31 @@ test("accepts only valid cloud category budget records", () => {
   assert.equal(isValidCloudCategoryBudgetRecord({ ...valid, monthly_limit: "Infinity" }, ["Food"]), false);
   assert.equal(isValidCloudCategoryBudgetRecord({ ...valid, category: "Unknown" }, ["Food"]), false);
   assert.equal(isValidCloudCategoryBudgetRecord(null, ["Food"]), false);
+});
+
+
+test("validates cloud group records and bill ownership", () => {
+  const group = { id: "group-1", name: "Trip" };
+  const bill = { id: "bill-1", group_id: "group-1", title: "Dinner", total_amount: "100", paid_by: "Aarav", expense_date: "2026-12-26" };
+  assert.equal(isValidCloudGroupRecord(group), true);
+  assert.equal(isValidCloudGroupRecord({ ...group, name: " " }), false);
+  assert.equal(isValidCloudGroupExpenseRecord(bill, "group-1"), true);
+  assert.equal(isValidCloudGroupExpenseRecord(bill, "group-2"), false);
+  assert.equal(isValidCloudGroupExpenseRecord({ ...bill, total_amount: "Infinity" }, "group-1"), false);
+  assert.equal(isValidCloudGroupExpenseRecord({ ...bill, expense_date: "2026-02-30" }, "group-1"), false);
+});
+
+test("validates cloud split records and reconciles every bill to its shares", () => {
+  const rows = [{ id: "bill-1", total_amount: 100, paid_by: "Aarav" }];
+  const shares = [
+    { id: "share-1", group_expense_id: "bill-1", person_name: "Aarav", share_amount: 50, is_settled: true },
+    { id: "share-2", group_expense_id: "bill-1", person_name: "Diya", share_amount: 50, is_settled: false },
+  ];
+  assert.equal(isValidCloudGroupShareRecord(shares[0], ["bill-1"]), true);
+  assert.equal(isValidCloudGroupShareRecord({ ...shares[0], share_amount: "NaN" }, ["bill-1"]), false);
+  assert.equal(isValidCloudGroupShareRecord({ ...shares[0], group_expense_id: "other" }, ["bill-1"]), false);
+  assert.equal(groupSharesMatchExpenses(rows, shares), true);
+  assert.equal(groupSharesMatchExpenses(rows, [shares[0]]), false);
+  assert.equal(groupSharesMatchExpenses(rows, [shares[0], { ...shares[1], share_amount: 40 }]), false);
+  assert.equal(groupSharesMatchExpenses(rows, [shares[0], { ...shares[1], person_name: "Aarav" }]), false);
 });
