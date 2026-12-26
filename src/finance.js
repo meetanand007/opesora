@@ -105,6 +105,7 @@ export function getMonthlySpendingInsights(expenses = [], now = new Date()) {
 
   return {
     spent,
+    transactionCount: currentMonthExpenses.length,
     categories,
     daysElapsed,
     daysInMonth,

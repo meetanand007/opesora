@@ -84,6 +84,7 @@ test("monthly spending insights include only this month and rank categories", as
   ], now);
 
   assert.equal(insights.spent, 230);
+  assert.equal(insights.transactionCount, 3);
   assert.deepEqual(insights.categories, [
     { category: "Food", amount: 150 },
     { category: "Travel", amount: 80 },
