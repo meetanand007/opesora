@@ -116,6 +116,16 @@ export function filterValidLocalExpenseRecords(rows) {
   return validRows.filter((row) => idCounts.get(row.id) === 1);
 }
 
+export function requiresLocalExpenseRecovery(savedValue) {
+  if (typeof savedValue !== "string" || !savedValue) return false;
+  try {
+    const parsed = JSON.parse(savedValue);
+    return !Array.isArray(parsed) || filterValidLocalExpenseRecords(parsed).length !== parsed.length;
+  } catch {
+    return true;
+  }
+}
+
 export function isCurrentMonthExpense(expense, now = new Date()) {
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, "0");

@@ -4,7 +4,7 @@ const ChatAssistant = lazy(() => import("./ChatAssistant"));
 const BudgetsPage = lazy(() => import("./WorkspacePages").then((module) => ({ default: module.BudgetsPage })));
 const GroupSplitPage = lazy(() => import("./WorkspacePages").then((module) => ({ default: module.GroupSplitPage })));
 import { supabase } from "./supabaseClient";
-import { getMonthlySpendingInsights, isValidCloudExpenseRecord, filterValidLocalExpenseRecords, localDateKey, parsePositiveBudget } from "./finance.js";
+import { getMonthlySpendingInsights, isValidCloudExpenseRecord, filterValidLocalExpenseRecords, requiresLocalExpenseRecovery, localDateKey, parsePositiveBudget } from "./finance.js";
 import {
   ArrowDownLeft, ArrowUpRight, Bell, ChevronDown, CircleHelp,
   CreditCard, LayoutDashboard, Plus, Search, Settings2, Sparkles,
@@ -31,6 +31,19 @@ function readExpenses() {
     return filterValidLocalExpenseRecords(parsed);
   } catch {
     return initialExpenses;
+  }
+}
+
+function persistLocalExpenses(expenses) {
+  try {
+    const saved = localStorage.getItem("opesora-expenses");
+    if (saved && requiresLocalExpenseRecovery(saved)) {
+      localStorage.setItem("opesora-expenses-recovery", saved);
+    }
+    localStorage.setItem("opesora-expenses", JSON.stringify(expenses));
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -196,9 +209,6 @@ export default function App() {
   }, [authUser, cloudRetry]);
 
   useEffect(() => {
-    if (!authUser) localStorage.setItem("opesora-expenses", JSON.stringify(expenses));
-  }, [expenses, authUser]);
-  useEffect(() => {
     if (!authUser) localStorage.setItem("opesora-budget", String(budget));
   }, [budget, authUser]);
   useEffect(() => {
@@ -243,7 +253,14 @@ export default function App() {
           }
           setCloudStatus("CLOUD SYNC"); setCloudError("");
         }
-        setExpenses((items) => items.map((item) => item.id === editingExpenseId ? { ...item, ...expense, id: editingExpenseId } : item));
+        const updatedExpenses = expenses.map((item) => item.id === editingExpenseId ? { ...item, ...expense, id: editingExpenseId } : item);
+        if (!authUser && !persistLocalExpenses(updatedExpenses)) {
+          setCloudStatus("LOCAL SAVE ISSUE");
+          setCloudError("Your browser couldn’t save this change. Your previous expense data was kept; free up browser storage and try again.");
+          setCloudCanRetry(false);
+          return;
+        }
+        setExpenses(updatedExpenses);
       } else if (authUser && supabase) {
         const { data, error } = await supabase.from("expenses").insert({
           user_id: authUser.id,
@@ -264,7 +281,14 @@ export default function App() {
         setCloudStatus("CLOUD SYNC");
         setCloudError("");
       } else {
-        setExpenses((items) => [{ ...expense, id: Date.now() }, ...items]);
+        const nextExpenses = [{ ...expense, id: Date.now() }, ...expenses];
+        if (!persistLocalExpenses(nextExpenses)) {
+          setCloudStatus("LOCAL SAVE ISSUE");
+          setCloudError("Your browser couldn’t save this expense. Your previous expense data was kept; free up browser storage and try again.");
+          setCloudCanRetry(false);
+          return;
+        }
+        setExpenses(nextExpenses);
       }
       setForm({ title: "", category: "Food", amount: "" });
       setEditingExpenseId(null);
@@ -309,7 +333,14 @@ export default function App() {
         }
         setCloudStatus("CLOUD SYNC"); setCloudError("");
       }
-      setExpenses((items) => items.filter((entry) => entry.id !== item.id));
+      const nextExpenses = expenses.filter((entry) => entry.id !== item.id);
+      if (!authUser && !persistLocalExpenses(nextExpenses)) {
+        setCloudStatus("LOCAL SAVE ISSUE");
+        setCloudError("Your browser couldn’t save this deletion. Your previous expense data was kept; free up browser storage and try again.");
+        setCloudCanRetry(false);
+        return;
+      }
+      setExpenses(nextExpenses);
     } catch {
       if (authUser && !isCurrentAccount(authUser.id)) return;
       setCloudStatus("DELETE FAILED");
@@ -397,9 +428,9 @@ export default function App() {
       </aside>
 
       <main className="main-content">
-        <header className="topbar"><div className="mobile-brand"><span className="brand-mark">o</span> opesora<span className="brand-dot">.</span></div><div className="breadcrumb">Your workspace <span>/</span> <b>{activeNav}</b></div><div className="top-actions"><span className="demo-pill"><i/> {authUser ? (cloudStatus || "CLOUD SYNC") : cloudStatus === "SESSION ISSUE" ? "SESSION ISSUE" : "DEMO MODE"}</span><button className="icon-button" aria-label="Notifications"><Bell size={18}/></button><button className="account-chip" onClick={() => authUser ? signOut() : setShowAuth(true)}>{authUser ? "Sign out" : "Sign in"}</button></div></header>
+        <header className="topbar"><div className="mobile-brand"><span className="brand-mark">o</span> opesora<span className="brand-dot">.</span></div><div className="breadcrumb">Your workspace <span>/</span> <b>{activeNav}</b></div><div className="top-actions"><span className="demo-pill"><i/> {authUser ? (cloudStatus || "CLOUD SYNC") : cloudStatus === "SESSION ISSUE" || cloudStatus === "LOCAL SAVE ISSUE" ? cloudStatus : "DEMO MODE"}</span><button className="icon-button" aria-label="Notifications"><Bell size={18}/></button><button className="account-chip" onClick={() => authUser ? signOut() : setShowAuth(true)}>{authUser ? "Sign out" : "Sign in"}</button></div></header>
 
-        {cloudError && (authUser || cloudStatus === "SESSION ISSUE") && <div className="cloud-error-banner" role="alert"><span>{cloudError}</span>{cloudCanRetry && <button type="button" onClick={() => setCloudRetry((value) => value + 1)}>Retry sync</button>}</div>}
+        {cloudError && (authUser || cloudStatus === "SESSION ISSUE" || cloudStatus === "LOCAL SAVE ISSUE") && <div className="cloud-error-banner" role="alert"><span>{cloudError}</span>{cloudCanRetry && <button type="button" onClick={() => setCloudRetry((value) => value + 1)}>Retry sync</button>}</div>}
 
         {activeNav === "AI assistant" ? <Suspense fallback={<div className="assistant-loading" role="status">Preparing your money guide…</div>}><ChatAssistant key={authUser?.id ?? "demo"} expenses={expenses} budget={budget} supabase={supabase} /></Suspense> : activeNav === "Overview" || activeNav === "Transactions" ? <>
           <section className="welcome-row"><div><div className="eyebrow">{todayLabel}</div><h1>{activeNav === "Overview" ? "A little more clarity." : "Your transactions."}</h1><p>{activeNav === "Overview" ? "Your money has a plan. Let's keep it that way." : "Every small expense adds up. Keep an eye on the details."}</p></div><button className="primary-button" onClick={openNewExpense}><Plus size={17}/> Add expense</button></section>
