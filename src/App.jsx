@@ -4,7 +4,7 @@ const ChatAssistant = lazy(() => import("./ChatAssistant"));
 const BudgetsPage = lazy(() => import("./WorkspacePages").then((module) => ({ default: module.BudgetsPage })));
 const GroupSplitPage = lazy(() => import("./WorkspacePages").then((module) => ({ default: module.GroupSplitPage })));
 import { supabase } from "./supabaseClient";
-import { getMonthlySpendingInsights } from "./finance.js";
+import { getMonthlySpendingInsights, localDateKey } from "./finance.js";
 import {
   ArrowDownLeft, ArrowUpRight, Bell, ChevronDown, CircleHelp,
   CreditCard, LayoutDashboard, Plus, Search, Settings2, Sparkles,
@@ -115,7 +115,7 @@ export default function App() {
       setCloudStatus("SYNCING");
       setCloudError("");
       setCloudCanRetry(false);
-      const monthStart = new Date().toLocaleDateString("en-CA").slice(0, 7) + "-01";
+      const monthStart = localDateKey(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
       const { data, error } = await supabase.from("expenses")
         .select("id, amount, category, note, expense_date")
         .eq("user_id", authUser.id)
@@ -127,10 +127,10 @@ export default function App() {
         setCloudCanRetry(true);
         return;
       }
-      const today = new Date().toLocaleDateString("en-CA");
+      const today = localDateKey(new Date());
       const yesterdayDate = new Date();
       yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-      const yesterday = yesterdayDate.toLocaleDateString("en-CA");
+      const yesterday = localDateKey(yesterdayDate);
       setExpenses((data || []).map((row) => ({
         id: row.id,
         title: row.note || row.category,
@@ -185,10 +185,10 @@ export default function App() {
     if (!form.title.trim() || !Number(form.amount) || Number(form.amount) <= 0) return;
     try {
       const originalExpense = editingExpenseId ? expenses.find((item) => item.id === editingExpenseId) : null;
-      const today = new Date().toLocaleDateString("en-CA");
+      const today = localDateKey(new Date());
       const yesterdayDate = new Date();
       yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-      const yesterday = yesterdayDate.toLocaleDateString("en-CA");
+      const yesterday = localDateKey(yesterdayDate);
       const originalDate = originalExpense?.expenseDate || originalExpense?.expense_date || (originalExpense?.date === "Yesterday" ? yesterday : originalExpense?.date === "Today" ? today : originalExpense?.date);
       const expenseDate = editingExpenseId ? (originalDate || today) : today;
       const expense = { ...form, amount: Number(form.amount), date: editingExpenseId ? (originalExpense?.date || expenseDate) : "Today", expenseDate, icon: form.category === "Food" ? "🍜" : form.category === "Travel" ? "🚌" : form.category === "Study" ? "📖" : "🛍️" };
@@ -211,7 +211,7 @@ export default function App() {
           category: expense.category,
           note: expense.title,
           payment_method: "other",
-          expense_date: new Date().toLocaleDateString("en-CA")
+          expense_date: localDateKey(new Date())
         }).select("id").single();
         if (error || !data?.id) {
           setCloudStatus("SAVE FAILED");
@@ -276,7 +276,7 @@ export default function App() {
       return;
     }
     try {
-      const monthStart = new Date().toLocaleDateString("en-CA").slice(0, 7) + "-01";
+      const monthStart = localDateKey(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
       const { data: existing, error: readError } = await supabase.from("budgets")
         .select("id").eq("user_id", authUser.id).eq("category", "Overall")
         .eq("month_start", monthStart).maybeSingle();
