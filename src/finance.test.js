@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { splitEqualAmount, isCurrentMonthExpense, calculateGroupBalances, getMonthlySpendingInsights, getCurrentMonthExpenses, isValidCloudExpenseRecord, localDateKey, parsePositiveBudget } from "./finance.js";
+import { splitEqualAmount, isCurrentMonthExpense, calculateGroupBalances, getMonthlySpendingInsights, getCurrentMonthExpenses, isValidCloudExpenseRecord, isValidCloudCategoryBudgetRecord, localDateKey, parsePositiveBudget } from "./finance.js";
 
 test("splits ₹100 across three people without losing paise", () => {
   const shares = splitEqualAmount(100, ["Aarav", "Diya", "You"], "Aarav");
@@ -169,4 +169,16 @@ test("accepts only complete, positive cloud expense records", () => {
   assert.equal(isValidCloudExpenseRecord({ ...valid, expense_date: "2026-02-30" }), false);
   assert.equal(isValidCloudExpenseRecord(null), false);
   assert.equal(isValidCloudExpenseRecord([]), false);
+});
+
+
+test("accepts only valid cloud category budget records", () => {
+  const valid = { category: "Food", monthly_limit: "2500" };
+  assert.equal(isValidCloudCategoryBudgetRecord(valid, ["Food", "Travel"]), true);
+  assert.equal(isValidCloudCategoryBudgetRecord({ category: "Overall", monthly_limit: 12000 }, ["Food"]), true);
+  assert.equal(isValidCloudCategoryBudgetRecord({ ...valid, monthly_limit: "0" }, ["Food"]), false);
+  assert.equal(isValidCloudCategoryBudgetRecord({ ...valid, monthly_limit: "-1" }, ["Food"]), false);
+  assert.equal(isValidCloudCategoryBudgetRecord({ ...valid, monthly_limit: "Infinity" }, ["Food"]), false);
+  assert.equal(isValidCloudCategoryBudgetRecord({ ...valid, category: "Unknown" }, ["Food"]), false);
+  assert.equal(isValidCloudCategoryBudgetRecord(null, ["Food"]), false);
 });
