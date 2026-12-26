@@ -36,6 +36,13 @@ function isValidDateKey(value) {
   return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
 }
 
+export function isValidCloudCategoryBudgetRecord(row, allowedCategories = []) {
+  if (!row || typeof row !== "object" || Array.isArray(row)) return false;
+  const limit = Number(row.monthly_limit);
+  return (row.category === "Overall" || (typeof row.category === "string" && allowedCategories.includes(row.category))) &&
+    Number.isFinite(limit) && limit > 0;
+}
+
 export function isValidCloudExpenseRecord(row) {
   if (!row || typeof row !== "object" || Array.isArray(row)) return false;
   const amount = Number(row.amount);
