@@ -219,6 +219,9 @@ export default function App() {
   const safeToday = Math.max(0, Math.floor((budget - spent) / daysRemaining));
   const todayLabel = new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long" }).format(new Date()).toUpperCase() + " · YOUR MONEY CHECK-IN";
   const filtered = expenses.filter((item) => item.title.toLowerCase().includes(query.toLowerCase()));
+  const accountLabel = typeof authUser?.user_metadata?.full_name === "string" && authUser.user_metadata.full_name.trim()
+    ? authUser.user_metadata.full_name.trim()
+    : authUser?.email?.split("@")[0] || "Student account";
 
   async function addExpense(event) {
     event.preventDefault();
@@ -394,7 +397,7 @@ export default function App() {
         <a className="brand" href="#" onClick={() => setActiveNav("Overview")}><span className="brand-mark">o</span><span>opesora<span className="brand-dot">.</span></span></a>
         <div className="workspace-label">YOUR MONEY SPACE</div>
         <nav>{nav.map(({ label, icon: Icon }) => <button key={label} className={activeNav === label ? "nav-item active" : "nav-item"} onClick={() => setActiveNav(label)}><Icon size={18}/>{label}</button>)}</nav>
-        <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><strong>Need a hand?</strong><span>Small steps make a big difference.</span></div><button className="profile"><div className="avatar">S</div><span><b>Student account</b><small>Demo workspace</small></span><Settings2 size={17}/></button></div>
+        <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><strong>Need a hand?</strong><span>Small steps make a big difference.</span></div><div className="profile" aria-label={authUser ? `Signed in as ${accountLabel}` : "Demo workspace"}><div className="avatar">{accountLabel.charAt(0).toUpperCase()}</div><span><b>{accountLabel}</b><small>{authUser?.email || "Demo workspace"}</small></span><Settings2 size={17}/></div></div>
       </aside>
 
       <main className="main-content">
