@@ -25,7 +25,14 @@ const money = (value) => new Intl.NumberFormat("en-IN", {
 function readExpenses() {
   try {
     const saved = localStorage.getItem("opesora-expenses");
-    return saved ? JSON.parse(saved) : initialExpenses;
+    if (!saved) return initialExpenses;
+    const parsed = JSON.parse(saved);
+    if (!Array.isArray(parsed)) return initialExpenses;
+    return parsed.filter((item) =>
+      item && typeof item === "object" && !Array.isArray(item) &&
+      typeof item.title === "string" && typeof item.category === "string" &&
+      Number.isFinite(Number(item.amount)) && Number(item.amount) > 0
+    );
   } catch {
     return initialExpenses;
   }
