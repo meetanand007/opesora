@@ -105,6 +105,7 @@ export default function App() {
         setShowForm(false);
         setEditingExpenseId(null);
         setForm({ title: "", category: "Food", amount: "" });
+        setQuery("");
         setExpenses(nextUser ? [] : readExpenses());
         setBudget(nextUser ? 12000 : (Number(localStorage.getItem("opesora-budget")) || 12000));
         setCloudStatus(nextUser ? "SYNCING" : "");
