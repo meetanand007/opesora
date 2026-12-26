@@ -4,7 +4,7 @@ const ChatAssistant = lazy(() => import("./ChatAssistant"));
 const BudgetsPage = lazy(() => import("./WorkspacePages").then((module) => ({ default: module.BudgetsPage })));
 const GroupSplitPage = lazy(() => import("./WorkspacePages").then((module) => ({ default: module.GroupSplitPage })));
 import { supabase } from "./supabaseClient";
-import { getMonthlySpendingInsights, localDateKey, parsePositiveBudget } from "./finance.js";
+import { getMonthlySpendingInsights, isValidCloudExpenseRecord, localDateKey, parsePositiveBudget } from "./finance.js";
 import {
   ArrowDownLeft, ArrowUpRight, Bell, ChevronDown, CircleHelp,
   CreditCard, LayoutDashboard, Plus, Search, Settings2, Sparkles,
@@ -145,11 +145,17 @@ export default function App() {
         setCloudCanRetry(true);
         return;
       }
+      if (!Array.isArray(data) || data.some((row) => !isValidCloudExpenseRecord(row))) {
+        setCloudStatus("SYNC ISSUE");
+        setCloudError("Some saved expenses contain invalid details. Your existing dashboard data was kept unchanged; review the affected records before relying on your totals.");
+        setCloudCanRetry(false);
+        return;
+      }
       const today = localDateKey(new Date());
       const yesterdayDate = new Date();
       yesterdayDate.setDate(yesterdayDate.getDate() - 1);
       const yesterday = localDateKey(yesterdayDate);
-      setExpenses((data || []).map((row) => ({
+      setExpenses(data.map((row) => ({
         id: row.id,
         title: row.note || row.category,
         category: row.category,

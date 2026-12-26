@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { splitEqualAmount, isCurrentMonthExpense, calculateGroupBalances, getMonthlySpendingInsights, getCurrentMonthExpenses, localDateKey, parsePositiveBudget } from "./finance.js";
+import { splitEqualAmount, isCurrentMonthExpense, calculateGroupBalances, getMonthlySpendingInsights, getCurrentMonthExpenses, isValidCloudExpenseRecord, localDateKey, parsePositiveBudget } from "./finance.js";
 
 test("splits ₹100 across three people without losing paise", () => {
   const shares = splitEqualAmount(100, ["Aarav", "Diya", "You"], "Aarav");
@@ -148,4 +148,25 @@ test("rejects invalid saved cloud budgets when no fallback is provided", () => {
   assert.equal(Number.isNaN(parsePositiveBudget("invalid", Number.NaN)), true);
   assert.equal(Number.isNaN(parsePositiveBudget("0", Number.NaN)), true);
   assert.equal(parsePositiveBudget("9500", Number.NaN), 9500);
+});
+
+ 
+test("accepts only complete, positive cloud expense records", () => {
+  const valid = {
+    id: "expense-1",
+    amount: "125.50",
+    category: "Food",
+    note: "Lunch",
+    expense_date: "2026-12-26",
+  };
+  assert.equal(isValidCloudExpenseRecord(valid), true);
+  assert.equal(isValidCloudExpenseRecord({ ...valid, amount: "0" }), false);
+  assert.equal(isValidCloudExpenseRecord({ ...valid, amount: "-1" }), false);
+  assert.equal(isValidCloudExpenseRecord({ ...valid, amount: "Infinity" }), false);
+  assert.equal(isValidCloudExpenseRecord({ ...valid, id: "" }), false);
+  assert.equal(isValidCloudExpenseRecord({ ...valid, category: " " }), false);
+  assert.equal(isValidCloudExpenseRecord({ ...valid, note: 123 }), false);
+  assert.equal(isValidCloudExpenseRecord({ ...valid, expense_date: "2026-02-30" }), false);
+  assert.equal(isValidCloudExpenseRecord(null), false);
+  assert.equal(isValidCloudExpenseRecord([]), false);
 });
