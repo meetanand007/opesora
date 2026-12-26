@@ -233,6 +233,7 @@ export default function App() {
       setEditingExpenseId(null);
       setShowForm(false);
     } catch {
+      if (authUser && !isCurrentAccount(authUser.id)) return;
       setCloudStatus("SAVE FAILED");
       setCloudError("The expense could not be saved because the connection failed. Your displayed transactions are unchanged; please retry.");
       setCloudCanRetry(false);
@@ -261,6 +262,7 @@ export default function App() {
       }
       setExpenses((items) => items.filter((entry) => entry.id !== item.id));
     } catch {
+      if (authUser && !isCurrentAccount(authUser.id)) return;
       setCloudStatus("DELETE FAILED");
       setCloudError("The expense could not be deleted because the connection failed. It remains in your account view; please retry.");
       setCloudCanRetry(false);
