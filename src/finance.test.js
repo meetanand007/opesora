@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { splitEqualAmount, isCurrentMonthExpense, calculateGroupBalances, getMonthlySpendingInsights, getCurrentMonthExpenses } from "./finance.js";
+import { splitEqualAmount, isCurrentMonthExpense, calculateGroupBalances, getMonthlySpendingInsights, getCurrentMonthExpenses, localDateKey } from "./finance.js";
 
 test("splits ₹100 across three people without losing paise", () => {
   const shares = splitEqualAmount(100, ["Aarav", "Diya", "You"], "Aarav");
@@ -113,4 +113,10 @@ test("assistant personal calculations receive only current-month expenses", () =
     { amount: 45, category: "Travel", date: "Today" },
   ], now);
   assert.deepEqual(current.map((item) => item.amount), [120, 45]);
+});
+
+
+test("formats local date keys without locale-dependent formatting", () => {
+  assert.equal(localDateKey(new Date(2026, 0, 5)), "2026-01-05");
+  assert.equal(localDateKey(new Date(2026, 11, 26)), "2026-12-26");
 });
