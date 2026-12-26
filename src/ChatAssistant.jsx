@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Bot, BookOpen, LoaderCircle, Send, Sparkles, Cpu } from "lucide-react";
 import { loadLocalAssistant } from "./localAi";
 import { getCurrentMonthExpenses } from "./finance.js";
+import { safeExternalUrl } from "./safeExternalUrl.js";
 
 const money = (value) => new Intl.NumberFormat("en-IN", {
   style: "currency", currency: "INR", maximumFractionDigits: 2
@@ -110,7 +111,7 @@ export default function ChatAssistant({ expenses, budget, supabase }) {
           title: item.title,
           excerpt: item.content,
           source: item.source_name,
-          url: item.source_url
+          url: safeExternalUrl(item.source_url)
         }));
         context = results.map((item, index) => `[Source ${index + 1}: ${item.title} | ${item.source_name}]\n${item.content}`).join("\n\n");
         if (!results.length) context = "No matching document was found in the current India-focused financial knowledge library. Do not invent a source or claim that the answer is RBI/NPCI/SEBI guidance.";
@@ -163,7 +164,7 @@ export default function ChatAssistant({ expenses, budget, supabase }) {
                   <div className="source-kicker"><BookOpen size={13}/> SOURCE {i + 1}</div>
                   <b>{source.title}</b>
                   <p>{source.excerpt}</p>
-                  <a href={source.url} target="_blank" rel="noreferrer">{source.source} <ArrowUpRight size={12}/></a>
+                  {source.url && <a href={source.url} target="_blank" rel="noreferrer">{source.source} <ArrowUpRight size={12}/></a>}
                 </article>)}
               </div>
             </div>)}
