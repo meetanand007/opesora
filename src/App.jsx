@@ -61,6 +61,7 @@ function IntroExperience() {
 export default function App() {
   const [expenses, setExpenses] = useState(readExpenses);
   const [budget, setBudget] = useState(() => Number(localStorage.getItem("opesora-budget")) || 12000);
+  const [budgetDraft, setBudgetDraft] = useState(() => String(Number(localStorage.getItem("opesora-budget")) || 12000));
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ title: "", category: "Food", amount: "" });
   const [editingExpenseId, setEditingExpenseId] = useState(null);
@@ -165,6 +166,9 @@ export default function App() {
   useEffect(() => {
     if (!authUser) localStorage.setItem("opesora-budget", String(budget));
   }, [budget, authUser]);
+  useEffect(() => {
+    setBudgetDraft(String(budget));
+  }, [budget]);
 
   const monthlyInsights = useMemo(() => getMonthlySpendingInsights(expenses), [expenses]);
   const spent = monthlyInsights.spent;
@@ -258,24 +262,42 @@ export default function App() {
     }
   }
 
-  async function saveBudget() {
-    if (!authUser || !supabase) return;
+  async function saveBudget(nextValue = Number(budgetDraft)) {
+    const nextBudget = Number(nextValue);
+    if (!Number.isFinite(nextBudget) || nextBudget <= 0) {
+      setCloudStatus("SAVE FAILED");
+      setCloudError("Enter a monthly budget greater than ₹0.");
+      setCloudCanRetry(false);
+      return;
+    }
+    if (!authUser || !supabase) {
+      setBudget(nextBudget);
+      setCloudError("");
+      return;
+    }
     try {
       const monthStart = new Date().toLocaleDateString("en-CA").slice(0, 7) + "-01";
       const { data: existing, error: readError } = await supabase.from("budgets")
         .select("id").eq("user_id", authUser.id).eq("category", "Overall")
         .eq("month_start", monthStart).maybeSingle();
-      if (readError) { setCloudStatus("SAVE FAILED"); setCloudError("We couldn’t check your saved budget. Please try adjusting it again."); setCloudCanRetry(false); return; }
+      if (readError) { setCloudStatus("SAVE FAILED"); setCloudError("We couldn’t check your saved budget. Your current budget is unchanged; please retry."); setCloudCanRetry(false); return; }
       const result = existing
-        ? await supabase.from("budgets").update({ monthly_limit: budget }).eq("id", existing.id).select("id,monthly_limit").maybeSingle()
-        : await supabase.from("budgets").insert({ user_id: authUser.id, category: "Overall", monthly_limit: budget, month_start: monthStart }).select("id,monthly_limit").single();
-      const saved = !result.error && result.data && Number(result.data.monthly_limit) === Number(budget);
-      setCloudStatus(saved ? "CLOUD SYNC" : "SAVE FAILED");
-      setCloudError(saved ? "" : "We couldn’t verify that your budget change was saved. Please try again.");
+        ? await supabase.from("budgets").update({ monthly_limit: nextBudget }).eq("id", existing.id).select("id,monthly_limit").maybeSingle()
+        : await supabase.from("budgets").insert({ user_id: authUser.id, category: "Overall", monthly_limit: nextBudget, month_start: monthStart }).select("id,monthly_limit").single();
+      const saved = !result.error && result.data && Number(result.data.monthly_limit) === nextBudget;
+      if (!saved) {
+        setCloudStatus("SAVE FAILED");
+        setCloudError("We couldn’t verify that your budget change was saved. Your current budget is unchanged; please retry.");
+        setCloudCanRetry(false);
+        return;
+      }
+      setBudget(nextBudget);
+      setCloudStatus("CLOUD SYNC");
+      setCloudError("");
       setCloudCanRetry(false);
     } catch {
       setCloudStatus("SAVE FAILED");
-      setCloudError("Your budget change could not be saved because the connection failed. Please retry.");
+      setCloudError("Your budget change could not be saved because the connection failed. Your current budget is unchanged; please retry.");
       setCloudCanRetry(false);
     }
   }
@@ -347,8 +369,8 @@ export default function App() {
           </section>
 
           <section className="content-grid"><article className="panel transactions-panel"><div className="panel-heading"><div><h2>Recent activity</h2><p>Your latest money moves</p></div><button className="text-button" onClick={() => setActiveNav("Transactions")}>View all <ArrowUpRight size={14}/></button></div><div className="search-box"><Search size={16}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search expenses"/></div><div className="transaction-list">{filtered.length ? filtered.slice(0, 5).map((item) => <div className="transaction" key={item.id}><div className="transaction-emoji">{item.icon}</div><div className="transaction-info"><b>{item.title}</b><span>{item.category} · {item.date}</span></div><strong>-{money(item.amount)}</strong></div>) : <div className="empty-state">No matching expenses yet.</div>}</div></article>
-          <article className="panel budget-panel"><div className="panel-heading"><div><h2>Monthly budget</h2><p>A plan, not a restriction</p></div><span className="budget-symbol"><Target size={18}/></span></div><div className="budget-number">{money(budget)}</div><div className="budget-caption">Your monthly spending limit</div><div className="budget-bar"><div style={{ width: `${Math.min(100, spent / budget * 100)}%` }}/></div><div className="budget-legend"><span><i className="legend-spent"/> Spent <b>{money(spent)}</b></span><span><i className="legend-left"/> Left <b>{money(Math.max(0, budget-spent))}</b></span></div><label className="budget-edit">Adjust budget<input type="number" min="1" value={budget} onChange={(e) => setBudget(Math.max(1, Number(e.target.value)))} onBlur={saveBudget}/></label></article></section>
-        </>}</> : activeNav === "Budgets" ? <Suspense fallback={<div className="assistant-loading" role="status">Opening your budgets…</div>}><BudgetsPage key={authUser?.id ?? "demo"} authUser={authUser} supabase={supabase} budget={budget} setBudget={setBudget} expenses={expenses} saveOverallBudget={saveBudget}/></Suspense> : <Suspense fallback={<div className="assistant-loading" role="status">Opening your group split…</div>}><GroupSplitPage key={authUser?.id ?? "demo"} authUser={authUser} supabase={supabase}/></Suspense>}
+          <article className="panel budget-panel"><div className="panel-heading"><div><h2>Monthly budget</h2><p>A plan, not a restriction</p></div><span className="budget-symbol"><Target size={18}/></span></div><div className="budget-number">{money(budget)}</div><div className="budget-caption">Your monthly spending limit</div><div className="budget-bar"><div style={{ width: `${Math.min(100, spent / budget * 100)}%` }}/></div><div className="budget-legend"><span><i className="legend-spent"/> Spent <b>{money(spent)}</b></span><span><i className="legend-left"/> Left <b>{money(Math.max(0, budget-spent))}</b></span></div><label className="budget-edit">Adjust budget<input type="number" min="1" value={budgetDraft} onChange={(e) => setBudgetDraft(e.target.value)} onBlur={() => saveBudget()}/></label></article></section>
+        </>}</> : activeNav === "Budgets" ? <Suspense fallback={<div className="assistant-loading" role="status">Opening your budgets…</div>}><BudgetsPage key={authUser?.id ?? "demo"} authUser={authUser} supabase={supabase} budget={budget} budgetDraft={budgetDraft} setBudgetDraft={setBudgetDraft} expenses={expenses} saveOverallBudget={saveBudget}/></Suspense> : <Suspense fallback={<div className="assistant-loading" role="status">Opening your group split…</div>}><GroupSplitPage key={authUser?.id ?? "demo"} authUser={authUser} supabase={supabase}/></Suspense>}
 
         {activeNav === "Overview" && <button
           type="button"
