@@ -120,3 +120,12 @@ test("formats local date keys without locale-dependent formatting", () => {
   assert.equal(localDateKey(new Date(2026, 0, 5)), "2026-01-05");
   assert.equal(localDateKey(new Date(2026, 11, 26)), "2026-12-26");
 });
+
+
+test("ignores malformed calendar dates in expense month totals", () => {
+  const now = new Date(2026, 11, 26);
+  assert.equal(isCurrentMonthExpense({ expense_date: "2026-12-99" }, now), false);
+  assert.equal(isCurrentMonthExpense({ expense_date: "2026-02-30" }, now), false);
+  assert.equal(isCurrentMonthExpense({ expense_date: "2026-13-01" }, now), false);
+  assert.equal(isCurrentMonthExpense({ expense_date: "2026-12-01" }, now), true);
+});
