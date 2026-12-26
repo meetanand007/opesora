@@ -43,6 +43,46 @@ export function isValidCloudCategoryBudgetRecord(row, allowedCategories = []) {
     Number.isFinite(limit) && limit > 0;
 }
 
+export function isValidCloudGroupRecord(row) {
+  return !!row && typeof row === "object" && !Array.isArray(row) &&
+    typeof row.id === "string" && row.id.trim().length > 0 &&
+    typeof row.name === "string" && row.name.trim().length > 0;
+}
+
+export function isValidCloudGroupExpenseRecord(row, expectedGroupId) {
+  if (!row || typeof row !== "object" || Array.isArray(row)) return false;
+  const amount = Number(row.total_amount);
+  return typeof row.id === "string" && row.id.trim().length > 0 &&
+    typeof row.group_id === "string" && row.group_id === expectedGroupId &&
+    typeof row.title === "string" && row.title.trim().length > 0 &&
+    Number.isFinite(amount) && amount > 0 &&
+    typeof row.paid_by === "string" && row.paid_by.trim().length > 0 &&
+    isValidDateKey(row.expense_date);
+}
+
+export function isValidCloudGroupShareRecord(row, expenseIds = []) {
+  if (!row || typeof row !== "object" || Array.isArray(row)) return false;
+  const amount = Number(row.share_amount);
+  return typeof row.id === "string" && row.id.trim().length > 0 &&
+    typeof row.group_expense_id === "string" && expenseIds.includes(row.group_expense_id) &&
+    typeof row.person_name === "string" && row.person_name.trim().length > 0 &&
+    Number.isFinite(amount) && amount >= 0 &&
+    typeof row.is_settled === "boolean";
+}
+
+export function groupSharesMatchExpenses(rows = [], shares = []) {
+  if (!Array.isArray(rows) || !Array.isArray(shares)) return false;
+  return rows.every((row) => {
+    const related = shares.filter((share) => share.group_expense_id === row.id);
+    if (related.length < 2) return false;
+    const people = related.map((share) => share.person_name.trim().toLowerCase());
+    if (new Set(people).size !== people.length) return false;
+    const shareTotal = related.reduce((sum, share) => sum + Math.round(Number(share.share_amount) * 100), 0);
+    return shareTotal === Math.round(Number(row.total_amount) * 100) &&
+      related.some((share) => share.person_name.trim() === row.paid_by.trim());
+  });
+}
+
 export function isValidCloudExpenseRecord(row) {
   if (!row || typeof row !== "object" || Array.isArray(row)) return false;
   const amount = Number(row.amount);
