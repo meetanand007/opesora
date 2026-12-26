@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { splitEqualAmount, isCurrentMonthExpense, calculateGroupBalances, getMonthlySpendingInsights, getCurrentMonthExpenses, isValidCloudExpenseRecord, isValidLocalExpenseRecord, isValidCloudCategoryBudgetRecord, isValidCloudGroupRecord, isValidCloudGroupExpenseRecord, isValidCloudGroupShareRecord, groupSharesMatchExpenses, localDateKey, parsePositiveBudget } from "./finance.js";
+import { splitEqualAmount, isCurrentMonthExpense, calculateGroupBalances, getMonthlySpendingInsights, getCurrentMonthExpenses, isValidCloudExpenseRecord, isValidLocalExpenseRecord, filterValidLocalExpenseRecords, isValidCloudCategoryBudgetRecord, isValidCloudGroupRecord, isValidCloudGroupExpenseRecord, isValidCloudGroupShareRecord, groupSharesMatchExpenses, localDateKey, parsePositiveBudget } from "./finance.js";
 
 test("splits ₹100 across three people without losing paise", () => {
   const shares = splitEqualAmount(100, ["Aarav", "Diya", "You"], "Aarav");
@@ -167,6 +167,15 @@ test("validates local expenses before rendering or allowing edits", () => {
   assert.equal(isValidLocalExpenseRecord({ ...valid, date: "2026-02-30" }), false);
   assert.equal(isValidLocalExpenseRecord(null), false);
   assert.equal(isValidLocalExpenseRecord([]), false);
+});
+
+test("rejects duplicate local expense identifiers as an ambiguous record set", () => {
+  const first = { id: 1, title: "Lunch", category: "Food", amount: 100, date: "Today" };
+  const second = { id: 1, title: "Cab", category: "Travel", amount: 80, date: "Yesterday" };
+  const unique = { id: 2, title: "Book", category: "Study", amount: 120, date: "2026-12-25" };
+  assert.deepEqual(filterValidLocalExpenseRecords([first, second, unique]), [unique]);
+  assert.deepEqual(filterValidLocalExpenseRecords([first]), [first]);
+  assert.deepEqual(filterValidLocalExpenseRecords(null), []);
 });
 
 test("accepts only complete, positive cloud expense records", () => {
