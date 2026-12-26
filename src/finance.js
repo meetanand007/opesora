@@ -16,13 +16,20 @@ export function splitEqualAmount(amount, people, payer) {
 }
 
 
+export function localDateKey(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 export function isCurrentMonthExpense(expense, now = new Date()) {
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, "0");
-  const today = now.toLocaleDateString("en-CA");
+  const today = localDateKey(now);
   const yesterdayDate = new Date(now);
   yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-  const yesterday = yesterdayDate.toLocaleDateString("en-CA");
+  const yesterday = localDateKey(yesterdayDate);
   let expenseDate = expense?.expenseDate || expense?.expense_date || expense?.date;
   if (expenseDate === "Today") expenseDate = today;
   if (expenseDate === "Yesterday") expenseDate = yesterday;
