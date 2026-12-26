@@ -89,8 +89,8 @@ export default function App() {
       setAuthUser(currentUser);
     }).catch(() => {
       if (authEventReceivedRef.current) return;
-      setCloudStatus("SYNC ISSUE");
-      setCloudError("We couldn’t verify your sign-in session. Check your connection and retry.");
+      setCloudStatus("SESSION ISSUE");
+      setCloudError("We couldn’t verify your sign-in session. Check your connection and refresh the page.");
       setCloudCanRetry(false);
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
@@ -105,6 +105,7 @@ export default function App() {
         setShowForm(false);
         setEditingExpenseId(null);
         setForm({ title: "", category: "Food", amount: "" });
+        setQuery("");
         setExpenses(nextUser ? [] : readExpenses());
         setBudget(nextUser ? 12000 : (Number(localStorage.getItem("opesora-budget")) || 12000));
         setCloudStatus(nextUser ? "SYNCING" : "");
@@ -375,11 +376,11 @@ export default function App() {
       </aside>
 
       <main className="main-content">
-        <header className="topbar"><div className="mobile-brand"><span className="brand-mark">o</span> opesora<span className="brand-dot">.</span></div><div className="breadcrumb">Your workspace <span>/</span> <b>{activeNav}</b></div><div className="top-actions"><span className="demo-pill"><i/> {authUser ? (cloudStatus || "CLOUD SYNC") : "DEMO MODE"}</span><button className="icon-button" aria-label="Notifications"><Bell size={18}/></button><button className="account-chip" onClick={() => authUser ? signOut() : setShowAuth(true)}>{authUser ? "Sign out" : "Sign in"}</button></div></header>
+        <header className="topbar"><div className="mobile-brand"><span className="brand-mark">o</span> opesora<span className="brand-dot">.</span></div><div className="breadcrumb">Your workspace <span>/</span> <b>{activeNav}</b></div><div className="top-actions"><span className="demo-pill"><i/> {authUser ? (cloudStatus || "CLOUD SYNC") : cloudStatus === "SESSION ISSUE" ? "SESSION ISSUE" : "DEMO MODE"}</span><button className="icon-button" aria-label="Notifications"><Bell size={18}/></button><button className="account-chip" onClick={() => authUser ? signOut() : setShowAuth(true)}>{authUser ? "Sign out" : "Sign in"}</button></div></header>
 
-        {authUser && cloudError && <div className="cloud-error-banner" role="alert"><span>{cloudError}</span>{cloudCanRetry && <button type="button" onClick={() => setCloudRetry((value) => value + 1)}>Retry sync</button>}</div>}
+        {cloudError && (authUser || cloudStatus === "SESSION ISSUE") && <div className="cloud-error-banner" role="alert"><span>{cloudError}</span>{cloudCanRetry && <button type="button" onClick={() => setCloudRetry((value) => value + 1)}>Retry sync</button>}</div>}
 
-        {activeNav === "AI assistant" ? <Suspense fallback={<div className="assistant-loading" role="status">Preparing your money guide…</div>}><ChatAssistant expenses={expenses} budget={budget} supabase={supabase} /></Suspense> : activeNav === "Overview" || activeNav === "Transactions" ? <>
+        {activeNav === "AI assistant" ? <Suspense fallback={<div className="assistant-loading" role="status">Preparing your money guide…</div>}><ChatAssistant key={authUser?.id ?? "demo"} expenses={expenses} budget={budget} supabase={supabase} /></Suspense> : activeNav === "Overview" || activeNav === "Transactions" ? <>
           <section className="welcome-row"><div><div className="eyebrow">{todayLabel}</div><h1>{activeNav === "Overview" ? "A little more clarity." : "Your transactions."}</h1><p>{activeNav === "Overview" ? "Your money has a plan. Let's keep it that way." : "Every small expense adds up. Keep an eye on the details."}</p></div><button className="primary-button" onClick={openNewExpense}><Plus size={17}/> Add expense</button></section>
 {activeNav === "Transactions" ? <>
           <section className="transactions-overview">
