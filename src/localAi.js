@@ -14,7 +14,7 @@ export function buildAssistantPrompt(question, context) {
     JSON.stringify(reference),
     "<|im_end|>",
     "<|im_start|>assistant"
-  ].join("\\n");
+  ].join("\n");
 }
 
 const MODEL_ID = "HuggingFaceTB/SmolLM2-360M-Instruct";
