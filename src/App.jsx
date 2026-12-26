@@ -171,7 +171,16 @@ export default function App() {
         setCloudCanRetry(true);
         return;
       }
-      if (budgetRow) setBudget(Number(budgetRow.monthly_limit));
+      if (budgetRow) {
+        const cloudBudget = parsePositiveBudget(budgetRow.monthly_limit, Number.NaN);
+        if (!Number.isFinite(cloudBudget)) {
+          setCloudStatus("SYNC ISSUE");
+          setCloudError("Your expenses loaded, but the saved monthly budget is invalid. Update your budget before relying on spending guidance.");
+          setCloudCanRetry(false);
+          return;
+        }
+        setBudget(cloudBudget);
+      }
       setCloudStatus("CLOUD SYNC");
       } catch {
         if (cancelled || !isCurrentAccount(authUser.id)) return;
