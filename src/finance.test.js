@@ -142,3 +142,10 @@ test("uses only finite positive values for the saved overall budget", () => {
   assert.equal(parsePositiveBudget("NaN"), 12000);
   assert.equal(parsePositiveBudget("0", 9000), 9000);
 });
+
+
+test("rejects invalid saved cloud budgets when no fallback is provided", () => {
+  assert.equal(Number.isNaN(parsePositiveBudget("invalid", Number.NaN)), true);
+  assert.equal(Number.isNaN(parsePositiveBudget("0", Number.NaN)), true);
+  assert.equal(parsePositiveBudget("9500", Number.NaN), 9500);
+});
