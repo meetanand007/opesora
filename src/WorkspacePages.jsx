@@ -5,7 +5,18 @@ import { splitEqualAmount, isCurrentMonthExpense, calculateGroupBalances, localD
 const cash = (n) => new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(Number(n)||0);
 const cats = ["Food","Travel","Study","Shopping","Other"];
 const month = () => { const d=new Date(); return localDateKey(new Date(d.getFullYear(),d.getMonth(),1)); };
-const localRead = (k) => { try { return JSON.parse(localStorage.getItem(k)||"[]"); } catch { return []; } };
+const localRead = (k) => {
+ try {
+  const value = JSON.parse(localStorage.getItem(k) || "[]");
+  return Array.isArray(value) ? value.filter((item) => item && typeof item === "object" && !Array.isArray(item)) : [];
+ } catch { return []; }
+};
+const localReadObject = (k) => {
+ try {
+  const value = JSON.parse(localStorage.getItem(k) || "{}");
+  return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+ } catch { return {}; }
+};
 
 export function BudgetsPage({authUser,supabase,budget,budgetDraft,setBudgetDraft,expenses,saveOverallBudget}) {
  const [limits,setLimits]=useState({});
@@ -17,7 +28,7 @@ export function BudgetsPage({authUser,supabase,budget,budgetDraft,setBudgetDraft
  const authUserRef=useRef(authUser);authUserRef.current=authUser;
  const isCurrentAccount=(userId)=>(authUserRef.current?.id??null)===(userId??null);
  const totals=useMemo(()=>expenses.filter((e)=>isCurrentMonthExpense(e)).reduce((a,e)=>{const c=cats.includes(e.category)?e.category:"Other";a[c]=(a[c]||0)+Number(e.amount||0);return a;},{}),[expenses]);
- useEffect(()=>{setLimits({});setDraft({});setNotice("");setBusy(false);setLoadError("");if(!authUser||!supabase){const v=JSON.parse(localStorage.getItem("opesora-category-budgets")||"{}");setLimits(v);setDraft(Object.fromEntries(Object.entries(v).map(([k,n])=>[k,String(n)])));return;}let live=true;supabase.from("budgets").select("category,monthly_limit").eq("user_id",authUser.id).eq("month_start",month()).then(({data,error})=>{if(!live)return;if(error){setLoadError("We couldn’t load your category budgets. Your saved limits haven’t been changed.");return;}const v={};(data||[]).forEach(r=>{if(r.category!=="Overall")v[r.category]=Number(r.monthly_limit);});setLimits(v);setDraft(Object.fromEntries(Object.entries(v).map(([k,n])=>[k,String(n)])));}).catch(()=>{if(live)setLoadError("We couldn’t load your category budgets. Your saved limits haven’t been changed.");});return()=>{live=false;};},[authUser,supabase,loadRetry]);
+ useEffect(()=>{setLimits({});setDraft({});setNotice("");setBusy(false);setLoadError("");if(!authUser||!supabase){const v=Object.fromEntries(Object.entries(localReadObject("opesora-category-budgets")).filter(([k,n])=>cats.includes(k)&&Number.isFinite(Number(n))&&Number(n)>0).map(([k,n])=>[k,Number(n)]));setLimits(v);setDraft(Object.fromEntries(Object.entries(v).map(([k,n])=>[k,String(n)])));return;}let live=true;supabase.from("budgets").select("category,monthly_limit").eq("user_id",authUser.id).eq("month_start",month()).then(({data,error})=>{if(!live)return;if(error){setLoadError("We couldn’t load your category budgets. Your saved limits haven’t been changed.");return;}const v={};(data||[]).forEach(r=>{if(r.category!=="Overall")v[r.category]=Number(r.monthly_limit);});setLimits(v);setDraft(Object.fromEntries(Object.entries(v).map(([k,n])=>[k,String(n)])));}).catch(()=>{if(live)setLoadError("We couldn’t load your category budgets. Your saved limits haven’t been changed.");});return()=>{live=false;};},[authUser,supabase,loadRetry]);
  async function save(cat){
   const requestUserId=authUser?.id??null;
   const n=Number(draft[cat]);
