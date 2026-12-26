@@ -172,6 +172,7 @@ export default function App() {
 
   const monthlyInsights = useMemo(() => getMonthlySpendingInsights(expenses), [expenses]);
   const spent = monthlyInsights.spent;
+  const allTimeSpent = useMemo(() => expenses.reduce((sum, item) => sum + Number(item.amount || 0), 0), [expenses]);
   const categoryInsights = monthlyInsights.categories;
   const topCategory = categoryInsights[0] || null;
   const { daysElapsed, daysInMonth, averageDailySpend, projectedMonthSpend } = monthlyInsights;
@@ -337,11 +338,11 @@ export default function App() {
           <section className="transactions-overview">
             <div className="transactions-intro">
               <div><span className="eyebrow">YOUR MONEY, IN MOTION</span><h2>Every rupee, accounted for.</h2><p>A clear timeline of where your money goes.</p></div>
-              <div className="transaction-total"><span>TOTAL RECORDED</span><strong>{money(spent)}</strong><small>{expenses.length} transactions</small></div>
+              <div className="transaction-total"><span>TOTAL RECORDED</span><strong>{money(allTimeSpent)}</strong><small>{expenses.length} transactions</small></div>
             </div>
             <div className="transaction-summary">
               <article><span>Recorded expenses</span><strong>{expenses.length}</strong><small>All activity in this view</small></article>
-              <article><span>Average transaction</span><strong>{money(expenses.length ? spent / expenses.length : 0)}</strong><small>Per recorded expense</small></article>
+              <article><span>Average transaction</span><strong>{money(expenses.length ? allTimeSpent / expenses.length : 0)}</strong><small>Per recorded expense</small></article>
               <article><span>Largest expense</span><strong>{money(expenses.length ? Math.max(...expenses.map((item) => Number(item.amount))) : 0)}</strong><small>Highest single amount</small></article>
             </div>
           </section>
