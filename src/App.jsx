@@ -102,6 +102,9 @@ export default function App() {
       const nextUser = session?.user ?? null;
       const previousUserId = authUserRef.current?.id ?? null;
       if (nextUser?.id !== previousUserId) {
+        setShowForm(false);
+        setEditingExpenseId(null);
+        setForm({ title: "", category: "Food", amount: "" });
         setExpenses(nextUser ? [] : readExpenses());
         setBudget(nextUser ? 12000 : (Number(localStorage.getItem("opesora-budget")) || 12000));
         setCloudStatus(nextUser ? "SYNCING" : "");
@@ -252,6 +255,18 @@ export default function App() {
     }
   }
 
+  function openNewExpense() {
+    setEditingExpenseId(null);
+    setForm({ title: "", category: "Food", amount: "" });
+    setShowForm(true);
+  }
+
+  function closeExpenseForm() {
+    setShowForm(false);
+    setEditingExpenseId(null);
+    setForm({ title: "", category: "Food", amount: "" });
+  }
+
   function editExpense(item) {
     setEditingExpenseId(item.id);
     setForm({ title: item.title, category: item.category, amount: String(item.amount) });
@@ -365,7 +380,7 @@ export default function App() {
         {authUser && cloudError && <div className="cloud-error-banner" role="alert"><span>{cloudError}</span>{cloudCanRetry && <button type="button" onClick={() => setCloudRetry((value) => value + 1)}>Retry sync</button>}</div>}
 
         {activeNav === "AI assistant" ? <Suspense fallback={<div className="assistant-loading" role="status">Preparing your money guide…</div>}><ChatAssistant expenses={expenses} budget={budget} supabase={supabase} /></Suspense> : activeNav === "Overview" || activeNav === "Transactions" ? <>
-          <section className="welcome-row"><div><div className="eyebrow">{todayLabel}</div><h1>{activeNav === "Overview" ? "A little more clarity." : "Your transactions."}</h1><p>{activeNav === "Overview" ? "Your money has a plan. Let's keep it that way." : "Every small expense adds up. Keep an eye on the details."}</p></div><button className="primary-button" onClick={() => setShowForm(true)}><Plus size={17}/> Add expense</button></section>
+          <section className="welcome-row"><div><div className="eyebrow">{todayLabel}</div><h1>{activeNav === "Overview" ? "A little more clarity." : "Your transactions."}</h1><p>{activeNav === "Overview" ? "Your money has a plan. Let's keep it that way." : "Every small expense adds up. Keep an eye on the details."}</p></div><button className="primary-button" onClick={openNewExpense}><Plus size={17}/> Add expense</button></section>
 {activeNav === "Transactions" ? <>
           <section className="transactions-overview">
             <div className="transactions-intro">
@@ -438,7 +453,7 @@ export default function App() {
       </main>
 
       {showAuth && <AuthPanel initialMode={authRecoveryMode ? "recovery" : "signin"} onClose={() => { setShowAuth(false); setAuthRecoveryMode(false); }} />}
-      {showForm && <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setShowForm(false)}><form className="expense-modal" onSubmit={addExpense}><div className="modal-heading"><div><span className="eyebrow">{editingExpenseId ? "UPDATE MONEY MOVE" : "NEW MONEY MOVE"}</span><h2>{editingExpenseId ? "Edit expense" : "Add an expense"}</h2></div><button type="button" className="icon-button" onClick={() => setShowForm(false)} aria-label="Close"><X size={18}/></button></div><label>What did you spend on?<input autoFocus placeholder="e.g. Lunch, bus pass..." value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}/></label><div className="form-row"><label>Amount (₹)<input type="number" min="0.01" step="0.01" placeholder="0.00" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })}/></label><label>Category<select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option>Food</option><option>Travel</option><option>Study</option><option>Shopping</option></select></label></div><button className="primary-button full-button" type="submit">{editingExpenseId ? "Save changes" : "Save expense"} <ArrowUpRight size={16}/></button>{editingExpenseId && <button type="button" className="secondary-button full-button" onClick={() => { setShowForm(false); setEditingExpenseId(null); setForm({ title: "", category: "Food", amount: "" }); }}>Cancel editing</button>}<p className="local-note">{authUser ? "Saved to your private Opesora account." : "Saved in this browser only. Sign in to enable cloud saving."}</p></form></div>}
+      {showForm && <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && closeExpenseForm()}><form className="expense-modal" onSubmit={addExpense}><div className="modal-heading"><div><span className="eyebrow">{editingExpenseId ? "UPDATE MONEY MOVE" : "NEW MONEY MOVE"}</span><h2>{editingExpenseId ? "Edit expense" : "Add an expense"}</h2></div><button type="button" className="icon-button" onClick={closeExpenseForm} aria-label="Close"><X size={18}/></button></div><label>What did you spend on?<input autoFocus placeholder="e.g. Lunch, bus pass..." value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}/></label><div className="form-row"><label>Amount (₹)<input type="number" min="0.01" step="0.01" placeholder="0.00" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })}/></label><label>Category<select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option>Food</option><option>Travel</option><option>Study</option><option>Shopping</option></select></label></div><button className="primary-button full-button" type="submit">{editingExpenseId ? "Save changes" : "Save expense"} <ArrowUpRight size={16}/></button>{editingExpenseId && <button type="button" className="secondary-button full-button" onClick={closeExpenseForm}>Cancel editing</button>}<p className="local-note">{authUser ? "Saved to your private Opesora account." : "Saved in this browser only. Sign in to enable cloud saving."}</p></form></div>}
       </div>
     </>
   );
