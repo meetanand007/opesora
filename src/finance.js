@@ -23,6 +23,13 @@ export function localDateKey(date = new Date()) {
   return `${year}-${month}-${day}`;
 }
 
+function isValidDateKey(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+}
+
 export function isCurrentMonthExpense(expense, now = new Date()) {
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, "0");
@@ -33,7 +40,7 @@ export function isCurrentMonthExpense(expense, now = new Date()) {
   let expenseDate = expense?.expenseDate || expense?.expense_date || expense?.date;
   if (expenseDate === "Today") expenseDate = today;
   if (expenseDate === "Yesterday") expenseDate = yesterday;
-  if (typeof expenseDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(expenseDate)) return false;
+  if (!isValidDateKey(expenseDate)) return false;
   return expenseDate.slice(0, 7) === `${year}-${month}`;
 }
 
