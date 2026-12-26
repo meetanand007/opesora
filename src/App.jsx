@@ -4,7 +4,7 @@ const ChatAssistant = lazy(() => import("./ChatAssistant"));
 const BudgetsPage = lazy(() => import("./WorkspacePages").then((module) => ({ default: module.BudgetsPage })));
 const GroupSplitPage = lazy(() => import("./WorkspacePages").then((module) => ({ default: module.GroupSplitPage })));
 import { supabase } from "./supabaseClient";
-import { getMonthlySpendingInsights, isValidCloudExpenseRecord, filterValidLocalExpenseRecords, localDateKey, parsePositiveBudget } from "./finance.js";
+import { getMonthlySpendingInsights, isValidCloudExpenseRecord, filterValidLocalExpenseRecords, requiresLocalExpenseRecovery, localDateKey, parsePositiveBudget } from "./finance.js";
 import {
   ArrowDownLeft, ArrowUpRight, Bell, ChevronDown, CircleHelp,
   CreditCard, LayoutDashboard, Plus, Search, Settings2, Sparkles,
@@ -38,14 +38,9 @@ function persistLocalExpenses(expenses) {
   try {
     const saved = localStorage.getItem("opesora-expenses");
     if (saved && !localStorage.getItem("opesora-expenses-recovery")) {
-      let needsRecovery = false;
-      try {
-        const parsed = JSON.parse(saved);
-        needsRecovery = !Array.isArray(parsed) || filterValidLocalExpenseRecords(parsed).length !== parsed.length;
-      } catch {
-        needsRecovery = true;
+      if (requiresLocalExpenseRecovery(saved)) {
+        localStorage.setItem("opesora-expenses-recovery", saved);
       }
-      if (needsRecovery) localStorage.setItem("opesora-expenses-recovery", saved);
     }
     localStorage.setItem("opesora-expenses", JSON.stringify(expenses));
     return true;
