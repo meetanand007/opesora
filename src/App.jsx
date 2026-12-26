@@ -4,7 +4,7 @@ const ChatAssistant = lazy(() => import("./ChatAssistant"));
 const BudgetsPage = lazy(() => import("./WorkspacePages").then((module) => ({ default: module.BudgetsPage })));
 const GroupSplitPage = lazy(() => import("./WorkspacePages").then((module) => ({ default: module.GroupSplitPage })));
 import { supabase } from "./supabaseClient";
-import { getMonthlySpendingInsights, isValidCloudExpenseRecord, isValidLocalExpenseRecord, localDateKey, parsePositiveBudget } from "./finance.js";
+import { getMonthlySpendingInsights, isValidCloudExpenseRecord, filterValidLocalExpenseRecords, localDateKey, parsePositiveBudget } from "./finance.js";
 import {
   ArrowDownLeft, ArrowUpRight, Bell, ChevronDown, CircleHelp,
   CreditCard, LayoutDashboard, Plus, Search, Settings2, Sparkles,
@@ -28,7 +28,7 @@ function readExpenses() {
     if (!saved) return initialExpenses;
     const parsed = JSON.parse(saved);
     if (!Array.isArray(parsed)) return initialExpenses;
-    return parsed.filter(isValidLocalExpenseRecord);
+    return filterValidLocalExpenseRecords(parsed);
   } catch {
     return initialExpenses;
   }
