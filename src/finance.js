@@ -36,6 +36,16 @@ function isValidDateKey(value) {
   return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
 }
 
+export function isValidCloudExpenseRecord(row) {
+  if (!row || typeof row !== "object" || Array.isArray(row)) return false;
+  const amount = Number(row.amount);
+  return typeof row.id === "string" && row.id.trim().length > 0 &&
+    Number.isFinite(amount) && amount > 0 &&
+    typeof row.category === "string" && row.category.trim().length > 0 &&
+    (row.note == null || typeof row.note === "string") &&
+    isValidDateKey(row.expense_date);
+}
+
 export function isCurrentMonthExpense(expense, now = new Date()) {
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, "0");
