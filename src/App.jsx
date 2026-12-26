@@ -70,6 +70,7 @@ export default function App() {
   const [authUser, setAuthUser] = useState(null);
   const authUserRef = useRef(null);
   const authEventReceivedRef = useRef(false);
+  const isCurrentAccount = (userId) => (authUserRef.current?.id ?? null) === (userId ?? null);
   const [showAuth, setShowAuth] = useState(false);
   const [authRecoveryMode, setAuthRecoveryMode] = useState(false);
   const [cloudStatus, setCloudStatus] = useState("");
@@ -120,7 +121,7 @@ export default function App() {
         .select("id, amount, category, note, expense_date")
         .eq("user_id", authUser.id)
         .order("expense_date", { ascending: false });
-      if (cancelled) return;
+      if (cancelled || !isCurrentAccount(authUser.id)) return;
       if (error) {
         setCloudStatus("SYNC ISSUE");
         setCloudError("We couldn’t load your saved expenses. Check your connection and try syncing again.");
@@ -146,7 +147,7 @@ export default function App() {
         .eq("category", "Overall")
         .eq("month_start", monthStart)
         .maybeSingle();
-      if (cancelled) return;
+      if (cancelled || !isCurrentAccount(authUser.id)) return;
       if (budgetError) {
         setCloudStatus("SYNC ISSUE");
         setCloudError("Your expenses loaded, but we couldn’t load your budget. Try syncing again.");
@@ -196,6 +197,7 @@ export default function App() {
       if (editingExpenseId) {
         if (authUser && supabase) {
           const { data: updated, error } = await supabase.from("expenses").update({ amount: expense.amount, category: expense.category, note: expense.title }).eq("id", editingExpenseId).eq("user_id", authUser.id).select("id,amount,category,note").maybeSingle();
+          if (!isCurrentAccount(authUser.id)) return;
           if (error || !updated || Number(updated.amount) !== expense.amount || updated.category !== expense.category || updated.note !== expense.title) {
             setCloudStatus("SAVE FAILED");
             setCloudError("We couldn’t verify that this edit was saved to your account. Your displayed transaction is unchanged; please retry.");
@@ -214,6 +216,7 @@ export default function App() {
           payment_method: "other",
           expense_date: localDateKey(new Date())
         }).select("id").single();
+        if (!isCurrentAccount(authUser.id)) return;
         if (error || !data?.id) {
           setCloudStatus("SAVE FAILED");
           setCloudError("This expense wasn’t saved to your account. Your existing transactions are unchanged; please try again.");
@@ -247,6 +250,7 @@ export default function App() {
     try {
       if (authUser && supabase) {
         const { data: deleted, error } = await supabase.from("expenses").delete().eq("id", item.id).eq("user_id", authUser.id).select("id").maybeSingle();
+        if (!isCurrentAccount(authUser.id)) return;
         if (error || !deleted) {
           setCloudStatus("DELETE FAILED");
           setCloudError("We couldn’t verify that this expense was deleted. It remains in your account view; please retry.");
@@ -281,10 +285,12 @@ export default function App() {
       const { data: existing, error: readError } = await supabase.from("budgets")
         .select("id").eq("user_id", authUser.id).eq("category", "Overall")
         .eq("month_start", monthStart).maybeSingle();
+      if (!isCurrentAccount(authUser.id)) return;
       if (readError) { setCloudStatus("SAVE FAILED"); setCloudError("We couldn’t check your saved budget. Your current budget is unchanged; please retry."); setCloudCanRetry(false); return; }
       const result = existing
         ? await supabase.from("budgets").update({ monthly_limit: nextBudget }).eq("id", existing.id).select("id,monthly_limit").maybeSingle()
         : await supabase.from("budgets").insert({ user_id: authUser.id, category: "Overall", monthly_limit: nextBudget, month_start: monthStart }).select("id,monthly_limit").single();
+      if (!isCurrentAccount(authUser.id)) return;
       const saved = !result.error && result.data && Number(result.data.monthly_limit) === nextBudget;
       if (!saved) {
         setCloudStatus("SAVE FAILED");
@@ -297,6 +303,7 @@ export default function App() {
       setCloudError("");
       setCloudCanRetry(false);
     } catch {
+      if (!isCurrentAccount(authUser.id)) return;
       setCloudStatus("SAVE FAILED");
       setCloudError("Your budget change could not be saved because the connection failed. Your current budget is unchanged; please retry.");
       setCloudCanRetry(false);
