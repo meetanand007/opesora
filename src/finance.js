@@ -108,6 +108,14 @@ export function isValidLocalExpenseRecord(row) {
     hasValidDate;
 }
 
+export function filterValidLocalExpenseRecords(rows) {
+  if (!Array.isArray(rows)) return [];
+  const validRows = rows.filter(isValidLocalExpenseRecord);
+  const idCounts = new Map();
+  for (const row of validRows) idCounts.set(row.id, (idCounts.get(row.id) || 0) + 1);
+  return validRows.filter((row) => idCounts.get(row.id) === 1);
+}
+
 export function isCurrentMonthExpense(expense, now = new Date()) {
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, "0");
