@@ -37,10 +37,8 @@ function readExpenses() {
 function persistLocalExpenses(expenses) {
   try {
     const saved = localStorage.getItem("opesora-expenses");
-    if (saved && !localStorage.getItem("opesora-expenses-recovery")) {
-      if (requiresLocalExpenseRecovery(saved)) {
-        localStorage.setItem("opesora-expenses-recovery", saved);
-      }
+    if (saved && requiresLocalExpenseRecovery(saved)) {
+      localStorage.setItem("opesora-expenses-recovery", saved);
     }
     localStorage.setItem("opesora-expenses", JSON.stringify(expenses));
     return true;
