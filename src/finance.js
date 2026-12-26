@@ -93,6 +93,29 @@ export function isValidCloudExpenseRecord(row) {
     isValidDateKey(row.expense_date);
 }
 
+export function isValidLocalExpenseRecord(row) {
+  if (!row || typeof row !== "object" || Array.isArray(row)) return false;
+  const amount = Number(row.amount);
+  const hasValidId =
+    (typeof row.id === "string" && row.id.trim().length > 0) ||
+    (typeof row.id === "number" && Number.isSafeInteger(row.id) && row.id >= 0);
+  const expenseDate = row.expenseDate ?? row.expense_date ?? row.date;
+  const hasValidDate = expenseDate === "Today" || expenseDate === "Yesterday" || isValidDateKey(expenseDate);
+  return hasValidId &&
+    typeof row.title === "string" && row.title.trim().length > 0 &&
+    typeof row.category === "string" && row.category.trim().length > 0 &&
+    Number.isFinite(amount) && amount > 0 &&
+    hasValidDate;
+}
+
+export function filterValidLocalExpenseRecords(rows) {
+  if (!Array.isArray(rows)) return [];
+  const validRows = rows.filter(isValidLocalExpenseRecord);
+  const idCounts = new Map();
+  for (const row of validRows) idCounts.set(row.id, (idCounts.get(row.id) || 0) + 1);
+  return validRows.filter((row) => idCounts.get(row.id) === 1);
+}
+
 export function isCurrentMonthExpense(expense, now = new Date()) {
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, "0");

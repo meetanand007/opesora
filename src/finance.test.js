@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { splitEqualAmount, isCurrentMonthExpense, calculateGroupBalances, getMonthlySpendingInsights, getCurrentMonthExpenses, isValidCloudExpenseRecord, isValidCloudCategoryBudgetRecord, isValidCloudGroupRecord, isValidCloudGroupExpenseRecord, isValidCloudGroupShareRecord, groupSharesMatchExpenses, localDateKey, parsePositiveBudget } from "./finance.js";
+import { splitEqualAmount, isCurrentMonthExpense, calculateGroupBalances, getMonthlySpendingInsights, getCurrentMonthExpenses, isValidCloudExpenseRecord, isValidLocalExpenseRecord, filterValidLocalExpenseRecords, isValidCloudCategoryBudgetRecord, isValidCloudGroupRecord, isValidCloudGroupExpenseRecord, isValidCloudGroupShareRecord, groupSharesMatchExpenses, localDateKey, parsePositiveBudget } from "./finance.js";
 
 test("splits ₹100 across three people without losing paise", () => {
   const shares = splitEqualAmount(100, ["Aarav", "Diya", "You"], "Aarav");
@@ -151,6 +151,33 @@ test("rejects invalid saved cloud budgets when no fallback is provided", () => {
 });
 
  
+test("validates local expenses before rendering or allowing edits", () => {
+  const valid = { id: 123, title: "Lunch", category: "Food", amount: "125.50", date: "Today" };
+  assert.equal(isValidLocalExpenseRecord(valid), true);
+  assert.equal(isValidLocalExpenseRecord({ ...valid, id: "legacy-id", date: "2026-12-26" }), true);
+  assert.equal(isValidLocalExpenseRecord({ ...valid, expenseDate: "2026-12-25", date: "Today" }), true);
+  assert.equal(isValidLocalExpenseRecord({ ...valid, id: undefined }), false);
+  assert.equal(isValidLocalExpenseRecord({ ...valid, id: "" }), false);
+  assert.equal(isValidLocalExpenseRecord({ ...valid, id: Number.MAX_SAFE_INTEGER + 1 }), false);
+  assert.equal(isValidLocalExpenseRecord({ ...valid, title: " " }), false);
+  assert.equal(isValidLocalExpenseRecord({ ...valid, category: "" }), false);
+  assert.equal(isValidLocalExpenseRecord({ ...valid, amount: "Infinity" }), false);
+  assert.equal(isValidLocalExpenseRecord({ ...valid, amount: "0" }), false);
+  assert.equal(isValidLocalExpenseRecord({ ...valid, date: "not-a-date" }), false);
+  assert.equal(isValidLocalExpenseRecord({ ...valid, date: "2026-02-30" }), false);
+  assert.equal(isValidLocalExpenseRecord(null), false);
+  assert.equal(isValidLocalExpenseRecord([]), false);
+});
+
+test("rejects duplicate local expense identifiers as an ambiguous record set", () => {
+  const first = { id: 1, title: "Lunch", category: "Food", amount: 100, date: "Today" };
+  const second = { id: 1, title: "Cab", category: "Travel", amount: 80, date: "Yesterday" };
+  const unique = { id: 2, title: "Book", category: "Study", amount: 120, date: "2026-12-25" };
+  assert.deepEqual(filterValidLocalExpenseRecords([first, second, unique]), [unique]);
+  assert.deepEqual(filterValidLocalExpenseRecords([first]), [first]);
+  assert.deepEqual(filterValidLocalExpenseRecords(null), []);
+});
+
 test("accepts only complete, positive cloud expense records", () => {
   const valid = {
     id: "expense-1",
