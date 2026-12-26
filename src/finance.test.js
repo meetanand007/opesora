@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { splitEqualAmount, isCurrentMonthExpense, calculateGroupBalances, getMonthlySpendingInsights, getCurrentMonthExpenses, localDateKey } from "./finance.js";
+import { splitEqualAmount, isCurrentMonthExpense, calculateGroupBalances, getMonthlySpendingInsights, getCurrentMonthExpenses, localDateKey, parsePositiveBudget } from "./finance.js";
 
 test("splits ₹100 across three people without losing paise", () => {
   const shares = splitEqualAmount(100, ["Aarav", "Diya", "You"], "Aarav");
@@ -129,4 +129,16 @@ test("ignores malformed calendar dates in expense month totals", () => {
   assert.equal(isCurrentMonthExpense({ expense_date: "2026-02-30" }, now), false);
   assert.equal(isCurrentMonthExpense({ expense_date: "2026-13-01" }, now), false);
   assert.equal(isCurrentMonthExpense({ expense_date: "2026-12-01" }, now), true);
+});
+
+
+test("uses only finite positive values for the saved overall budget", () => {
+  assert.equal(parsePositiveBudget("8500"), 8500);
+  assert.equal(parsePositiveBudget("0.5"), 0.5);
+  assert.equal(parsePositiveBudget(""), 12000);
+  assert.equal(parsePositiveBudget("not-a-number"), 12000);
+  assert.equal(parsePositiveBudget("-500"), 12000);
+  assert.equal(parsePositiveBudget("Infinity"), 12000);
+  assert.equal(parsePositiveBudget("NaN"), 12000);
+  assert.equal(parsePositiveBudget("0", 9000), 9000);
 });

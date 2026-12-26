@@ -4,7 +4,7 @@ const ChatAssistant = lazy(() => import("./ChatAssistant"));
 const BudgetsPage = lazy(() => import("./WorkspacePages").then((module) => ({ default: module.BudgetsPage })));
 const GroupSplitPage = lazy(() => import("./WorkspacePages").then((module) => ({ default: module.GroupSplitPage })));
 import { supabase } from "./supabaseClient";
-import { getMonthlySpendingInsights, localDateKey } from "./finance.js";
+import { getMonthlySpendingInsights, localDateKey, parsePositiveBudget } from "./finance.js";
 import {
   ArrowDownLeft, ArrowUpRight, Bell, ChevronDown, CircleHelp,
   CreditCard, LayoutDashboard, Plus, Search, Settings2, Sparkles,
@@ -67,8 +67,8 @@ function IntroExperience() {
 
 export default function App() {
   const [expenses, setExpenses] = useState(readExpenses);
-  const [budget, setBudget] = useState(() => Number(localStorage.getItem("opesora-budget")) || 12000);
-  const [budgetDraft, setBudgetDraft] = useState(() => String(Number(localStorage.getItem("opesora-budget")) || 12000));
+  const [budget, setBudget] = useState(() => parsePositiveBudget(localStorage.getItem("opesora-budget")));
+  const [budgetDraft, setBudgetDraft] = useState(() => String(parsePositiveBudget(localStorage.getItem("opesora-budget"))));
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ title: "", category: "Food", amount: "" });
   const [editingExpenseId, setEditingExpenseId] = useState(null);
@@ -114,7 +114,7 @@ export default function App() {
         setForm({ title: "", category: "Food", amount: "" });
         setQuery("");
         setExpenses(nextUser ? [] : readExpenses());
-        setBudget(nextUser ? 12000 : (Number(localStorage.getItem("opesora-budget")) || 12000));
+        setBudget(nextUser ? 12000 : (parsePositiveBudget(localStorage.getItem("opesora-budget"))));
         setCloudStatus(nextUser ? "SYNCING" : "");
         setCloudError("");
         setCloudCanRetry(false);
