@@ -4,7 +4,7 @@ import { loadLocalAssistant } from "./localAi";
 import { getCurrentMonthExpenses } from "./finance.js";
 
 const money = (value) => new Intl.NumberFormat("en-IN", {
-  style: "currency", currency: "INR", maximumFractionDigits: 0
+  style: "currency", currency: "INR", maximumFractionDigits: 2
 }).format(value);
 
 function remainingDaysInMonth() {
