@@ -66,3 +66,21 @@ export function parseExpenseDeleteCommand(input) {
   if (!title || title.length > 80) return null;
   return { title };
 }
+
+
+const budgetCategories = new Set(["food", "travel", "study", "shopping"]);
+
+export function parseCategoryBudgetDraftCommand(input) {
+  if (typeof input !== "string") return null;
+  const match = input.trim().match(
+    /^(?:please\s+)?(?:set|change|update)\s+(?:my\s+)?(food|travel|study|shopping)\s+budget\s+to\s+₹?\s*(\d+(?:\.\d{1,2})?)\s*[.!]?$/i
+  );
+  if (!match) return null;
+  const category = match[1].toLowerCase();
+  const amount = Number(match[2]);
+  if (!budgetCategories.has(category) || !Number.isFinite(amount) || amount <= 0 || amount > 10000000) return null;
+  return {
+    category: category[0].toUpperCase() + category.slice(1),
+    amount: amount.toFixed(2),
+  };
+}
