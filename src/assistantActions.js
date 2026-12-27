@@ -73,7 +73,7 @@ const budgetCategories = new Set(["food", "travel", "study", "shopping", "other"
 export function parseCategoryBudgetDraftCommand(input) {
   if (typeof input !== "string") return null;
   const match = input.trim().match(
-    /^(?:please\s+)?(?:set|change|update)\s+(?:my\s+)?(food|travel|study|shopping)\s+budget\s+to\s+₹?\s*(\d+(?:\.\d{1,2})?)\s*[.!]?$/i
+    /^(?:please\s+)?(?:set|change|update)\s+(?:my\s+)?(food|travel|study|shopping|other)\s+budget\s+to\s+₹?\s*(\d+(?:\.\d{1,2})?)\s*[.!]?$/i
   );
   if (!match) return null;
   const category = match[1].toLowerCase();
