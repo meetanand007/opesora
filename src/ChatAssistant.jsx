@@ -269,6 +269,7 @@ export default function ChatAssistant({ expenses, budget, supabase, authUser, on
             const validAmount = Number.isFinite(amount) && amount > 0 && amount <= 10000000;
             const title = typeof args.title === "string" ? args.title.trim() : "";
             const category = ["Food", "Travel", "Study", "Shopping"].find((item) => item.toLowerCase() === String(args.category || "").toLowerCase());
+            const budgetCategory = ["Food", "Travel", "Study", "Shopping", "Other"].find((item) => item.toLowerCase() === String(args.category || "").toLowerCase());
             actionKind = "action-draft";
 
             if (name === "prepare_expense" && title && title.length <= 80 && validAmount && category && typeof onPrepareExpense === "function") {
@@ -278,9 +279,9 @@ export default function ChatAssistant({ expenses, budget, supabase, authUser, on
             } else if (name === "prepare_monthly_budget" && validAmount && typeof onPrepareBudget === "function") {
               onPrepareBudget(amount.toFixed(2));
               actionMessage = "I've filled your overall monthly budget with ₹" + amount.toFixed(2) + ". Review it on Budgets and tap Save to confirm.";
-            } else if (name === "prepare_category_budget" && validAmount && category && typeof onPrepareCategoryBudget === "function") {
-              onPrepareCategoryBudget({ category, amount: amount.toFixed(2) });
-              actionMessage = "I've filled your " + category + " budget with ₹" + amount.toFixed(2) + ". Review it on Budgets and tap Save to confirm.";
+            } else if (name === "prepare_category_budget" && validAmount && budgetCategory && typeof onPrepareCategoryBudget === "function") {
+              onPrepareCategoryBudget({ category: budgetCategory, amount: amount.toFixed(2) });
+              actionMessage = "I've filled your " + budgetCategory + " budget with ₹" + amount.toFixed(2) + ". Review it on Budgets and tap Save to confirm.";
             } else if (name === "prepare_expense_edit" && title && title.length <= 80 && validAmount && typeof onPrepareExpenseEdit === "function") {
               const prepared = onPrepareExpenseEdit({ title, amount: amount.toFixed(2) });
               actionMessage = prepared

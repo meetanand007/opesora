@@ -61,3 +61,10 @@ test("assistant navigation tools use the app's exact navigation labels", () => {
     "Overview", "Transactions", "Budgets", "Group split", "AI assistant"
   ]);
 });
+
+test("category budget tool includes the app's Other category", () => {
+  const categoryBudget = assistantTools.find((tool) => tool.function.name === "prepare_category_budget");
+  assert.deepEqual(categoryBudget.function.parameters.properties.category.enum, [
+    "Food", "Travel", "Study", "Shopping", "Other"
+  ]);
+});
