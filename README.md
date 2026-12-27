@@ -4,7 +4,7 @@ Opesora is a student-first personal finance workspace for tracking spending, pla
 
 ## Features
 
-- Responsive dashboard with safe-to-spend guidance and monthly spending insights.
+- Responsive dashboard with safe-to-spend guidance, monthly spending insights, and accessible mobile bottom navigation.
 - Manual expense creation, editing, deletion, and transaction search.
 - Monthly and category budgets.
 - Group expense splitting with paise-aware equal shares, net balances across multiple payers, and recorded settlements.
@@ -40,7 +40,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The build smoke check verifies the generated production HTML and referenced assets. Playwright runs desktop Chromium and Pixel 7-sized Chromium smoke tests against the local demo workspace, covering expense entry, transaction visibility and horizontal overflow. The browser tests do not require a Supabase account and do not test authenticated cloud writes.
+The build smoke check verifies the generated production HTML and referenced assets. Playwright runs desktop Chromium and Pixel 7-sized Chromium smoke tests against the local demo workspace, covering expense entry, transaction visibility, mobile navigation and horizontal overflow. The browser tests do not require a Supabase account and do not test authenticated cloud writes. CI also publishes its generated npm dependency lockfile as a short-lived artifact for review.
 
 ## Data and safety boundaries
 
