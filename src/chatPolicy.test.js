@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sanitizeMessages, buildSystemPrompt } from "../api/chat.js";
+import { sanitizeMessages, buildSystemPrompt, addReferenceContext } from "../api/chat.js";
 
 test("chat history accepts only user and assistant text", () => {
   const messages = sanitizeMessages([
@@ -26,9 +26,17 @@ test("chat history is bounded to the latest twelve messages and 3000 chars", () 
   assert.ok(result[0].content.startsWith("2"));
 });
 
-test("system prompt treats retrieved knowledge as untrusted reference data", () => {
-  const prompt = buildSystemPrompt("RBI source excerpt");
+test("system prompt establishes safeguards without embedding retrieved text", () => {
+  const prompt = buildSystemPrompt();
   assert.match(prompt, /untrusted data/i);
-  assert.match(prompt, /RBI source excerpt/);
   assert.match(prompt, /Never request or repeat passwords/);
+  assert.doesNotMatch(prompt, /RBI source excerpt/);
+});
+
+test("retrieved excerpts are attached to the final user message, not system instructions", () => {
+  const messages = [{ role: "user", content: "How do I budget?" }];
+  const result = addReferenceContext(messages, "RBI source excerpt");
+  assert.equal(result[0].role, "user");
+  assert.match(result[0].content, /RBI source excerpt/);
+  assert.match(result[0].content, /untrusted source text/i);
 });
