@@ -54,3 +54,10 @@ test("AI tools are limited to the approved Opesora actions", () => {
   ]);
   assert.ok(assistantTools.every((tool) => tool.function.strict === true));
 });
+
+test("assistant navigation tools use the app's exact navigation labels", () => {
+  const navigation = assistantTools.find((tool) => tool.function.name === "navigate_to_page");
+  assert.deepEqual(navigation.function.parameters.properties.page.enum, [
+    "Overview", "Transactions", "Budgets", "Group split", "AI assistant"
+  ]);
+});

@@ -44,3 +44,18 @@ test("ignores malformed streamed tool-call JSON", () => {
   mergeToolCallDelta(deltas, { index: 0, function: { name: "prepare_expense", arguments: "{broken" } });
   assert.deepEqual(finalizeToolCalls(deltas), []);
 });
+
+test("cloud history excludes private local-model calculations", () => {
+  const history = filterCloudHistory([
+    { role: "user", text: "How much did I spend?" },
+    { role: "assistant", text: "You spent ₹4,200.", kind: "personal" },
+    { role: "assistant", text: "Based on your private budget, you have ₹800 left.", kind: "personal" },
+    { role: "assistant", text: "UPI collect requests require careful verification.", kind: "knowledge" },
+    { role: "assistant", text: "A general answer.", kind: "generated" }
+  ]);
+  assert.deepEqual(history, [
+    { role: "user", content: "How much did I spend?" },
+    { role: "assistant", content: "UPI collect requests require careful verification." },
+    { role: "assistant", content: "A general answer." }
+  ]);
+});

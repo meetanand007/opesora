@@ -294,7 +294,7 @@ export default function ChatAssistant({ expenses, budget, supabase, authUser, on
                   ? "Deletion cancelled. Your transaction is unchanged."
                   : "I couldn't find exactly one expense titled " + title + ". Nothing was changed.";
               actionKind = "action-delete-confirmation";
-            } else if (name === "navigate_to_page" && ["Overview", "Transactions", "Budgets", "Groups", "Assistant"].includes(args.page) && typeof onNavigate === "function") {
+            } else if (name === "navigate_to_page" && ["Overview", "Transactions", "Budgets", "Group split", "AI assistant"].includes(args.page) && typeof onNavigate === "function") {
               onNavigate(args.page);
               actionMessage = "Opening " + args.page + " for you.";
               actionKind = "action-navigation";
@@ -330,7 +330,8 @@ export default function ChatAssistant({ expenses, budget, supabase, authUser, on
           setMessages((items) => [...items, {
             role: "assistant",
             text: answer,
-            kind: "generated",
+            // A local-model answer based on personal expense calculations must stay out of cloud history.
+            kind: personal ? "personal" : "generated",
             sources
           }]);
         } catch (modelError) {
@@ -382,7 +383,7 @@ export default function ChatAssistant({ expenses, budget, supabase, authUser, on
               </div>
             </div>)}
             {streamingText && <div className="chat-message assistant"><div className="chat-bubble">{streamingText}</div></div>}
-            {busy && !streamingText && <div className="chat-message assistant"><div className="chat-bubble typing"><LoaderCircle size={15}/> {modelRef.current ? "Thinking locally…" : "Searching your knowledge base…"}</div></div>}
+            {busy && !streamingText && <div className="chat-message assistant"><div className="chat-bubble typing"><LoaderCircle size={15}/> {modelRef.current ? "Thinking locally…" : supabase && authUser ? "Thinking with Opesora AI…" : "Searching your knowledge base…"}</div></div>}
             <div ref={bottomRef}/>
           </div>
           {error && <div className="chat-error" role="alert">{error}</div>}
