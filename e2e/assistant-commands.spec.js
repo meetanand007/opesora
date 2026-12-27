@@ -33,7 +33,7 @@ test("assistant expense command prepares a draft that needs user confirmation", 
   const title = page.getByPlaceholder("e.g. Lunch, bus pass...");
   const amount = page.getByPlaceholder("0.00");
   await expect(title).toHaveValue("lunch");
-  await expect(amount).toHaveValue("150");
+  await expect(amount).toHaveValue("150.00");
   await expect(page.getByRole("button", { name: /save expense/i })).toBeVisible();
 
   await page.getByRole("button", { name: /save expense/i }).click();
