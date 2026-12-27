@@ -200,3 +200,18 @@
 .statement-preview-row small{display:block;margin-top:3px;color:var(--muted);font-size:11px}
 .statement-preview-row b{white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-width:640px){.transaction-heading-actions{width:100%;justify-content:space-between}.statement-import-modal{width:min(100%,520px);padding:20px}}
+
+
+/* Respect operating-system motion preferences across page, card, and icon effects. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
