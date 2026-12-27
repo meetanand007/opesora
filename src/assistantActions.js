@@ -3,7 +3,7 @@ const categories = new Set(["food", "travel", "study", "shopping"]);
 export function parseExpenseDraftCommand(input) {
   if (typeof input !== "string") return null;
   const match = input.trim().match(
-    /^(?:please\\s+)?(?:add|record|log)\\s+(?:an?\\s+)?expense\\s+(.+?)\\s+(?:for|at)\\s+₹?\\s*(\\d+(?:\\.\\d{1,2})?)(?:\\s+(?:in|under)\\s+(food|travel|study|shopping))?\\s*[.!]?$/i
+    /^(?:please\s+)?(?:add|record|log)\s+(?:an?\s+)?expense\s+(.+?)\s+(?:for|at)\s+₹?\s*(\d+(?:\.\d{1,2})?)(?:\s+(?:in|under)\s+(food|travel|study|shopping))?\s*[.!]?$/i
   );
   if (!match) return null;
 
