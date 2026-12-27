@@ -424,6 +424,22 @@ export default function App() {
     setBudgetDraft(String(amount));
   }
 
+  function prepareExpenseEditDraft(draft) {
+    const matches = expenses.filter((item) => item.title.trim().toLowerCase() === draft.title.trim().toLowerCase());
+    if (matches.length !== 1) return false;
+    const item = matches[0];
+    setEditingExpenseId(item.id);
+    setForm({ title: item.title, category: item.category, amount: String(draft.amount) });
+    setShowForm(true);
+    return true;
+  }
+
+  async function requestExpenseDeleteDraft(draft) {
+    const matches = expenses.filter((item) => item.title.trim().toLowerCase() === draft.title.trim().toLowerCase());
+    if (matches.length !== 1) return "not-found";
+    return deleteExpense(matches[0]);
+  }
+
   function closeExpenseForm() {
     setShowForm(false);
     setEditingExpenseId(null);
@@ -437,16 +453,16 @@ export default function App() {
   }
 
   async function deleteExpense(item) {
-    if (!window.confirm(`Delete “${item.title}” (${money(item.amount)})? This cannot be undone.`)) return;
+    if (!window.confirm(`Delete “${item.title}” (${money(item.amount)})? This cannot be undone.`)) return "cancelled";
     try {
       if (authUser && supabase) {
         const { data: deleted, error } = await supabase.from("expenses").delete().eq("id", item.id).eq("user_id", authUser.id).select("id").maybeSingle();
-        if (!isCurrentAccount(authUser.id)) return;
+        if (!isCurrentAccount(authUser.id)) return "failed";
         if (error || !deleted) {
           setCloudStatus("DELETE FAILED");
           setCloudError("We couldn’t verify that this expense was deleted. It remains in your account view; please retry.");
           setCloudCanRetry(false);
-          return;
+          return "failed";
         }
         setCloudStatus("CLOUD SYNC"); setCloudError("");
       }
@@ -455,14 +471,16 @@ export default function App() {
         setCloudStatus("LOCAL SAVE ISSUE");
         setCloudError("Your browser couldn’t save this deletion. Your previous expense data was kept; free up browser storage and try again.");
         setCloudCanRetry(false);
-        return;
+        return "failed";
       }
       setExpenses(nextExpenses);
+      return "deleted";
     } catch {
-      if (authUser && !isCurrentAccount(authUser.id)) return;
+      if (authUser && !isCurrentAccount(authUser.id)) return "failed";
       setCloudStatus("DELETE FAILED");
       setCloudError("The expense could not be deleted because the connection failed. It remains in your account view; please retry.");
       setCloudCanRetry(false);
+      return "failed";
     }
   }
 
@@ -549,7 +567,7 @@ export default function App() {
 
         {cloudError && (authUser || cloudStatus === "SESSION ISSUE" || cloudStatus === "LOCAL SAVE ISSUE") && <div className="cloud-error-banner" role="alert"><span>{cloudError}</span>{cloudCanRetry && <button type="button" onClick={() => setCloudRetry((value) => value + 1)}>Retry sync</button>}</div>}
 
-        {activeNav === "AI assistant" ? <Suspense fallback={<div className="assistant-loading" role="status">Preparing your money guide…</div>}><ChatAssistant key={authUser?.id ?? "demo"} expenses={expenses} budget={budget} supabase={supabase} onPrepareExpense={prepareExpenseDraft} onNavigate={setActiveNav} onPrepareBudget={prepareBudgetDraft} /></Suspense> : activeNav === "Overview" || activeNav === "Transactions" ? <>
+        {activeNav === "AI assistant" ? <Suspense fallback={<div className="assistant-loading" role="status">Preparing your money guide…</div>}><ChatAssistant key={authUser?.id ?? "demo"} expenses={expenses} budget={budget} supabase={supabase} onPrepareExpense={prepareExpenseDraft} onNavigate={setActiveNav} onPrepareBudget={prepareBudgetDraft} onPrepareExpenseEdit={prepareExpenseEditDraft} onRequestExpenseDelete={requestExpenseDeleteDraft} /></Suspense> : activeNav === "Overview" || activeNav === "Transactions" ? <>
           <section className="welcome-row"><div><div className="eyebrow">{todayLabel}</div><h1>{activeNav === "Overview" ? "A little more clarity." : "Your transactions."}</h1><p>{activeNav === "Overview" ? "Your money has a plan. Let's keep it that way." : "Every small expense adds up. Keep an eye on the details."}</p></div><button className="primary-button" onClick={openNewExpense}><Plus size={17}/> Add expense</button></section>
 {activeNav === "Transactions" ? <>
           <section className="transactions-overview">
