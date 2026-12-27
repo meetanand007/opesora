@@ -25,6 +25,6 @@ test("assistant prepares a category budget draft that the user must save", async
 
   await input.fill("3000");
   await foodCard.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Category budget saved.")).toBeVisible();
+  await expect(page.getByText("Saved in this browser; sign in to sync across devices.")).toBeVisible();
   await expect(input).toHaveValue("3000");
 });
