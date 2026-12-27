@@ -40,7 +40,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The build smoke check verifies the generated production HTML and referenced assets. Playwright runs desktop Chromium and Pixel 7-sized Chromium smoke tests against the local demo workspace, covering expense entry, transaction visibility, mobile navigation and horizontal overflow. The browser tests do not require a Supabase account and do not test authenticated cloud writes. CI also publishes its generated npm dependency lockfile as a short-lived artifact for review.
+The build smoke check verifies the generated production HTML and referenced assets. Playwright runs desktop Chromium and Pixel 7-sized Chromium smoke tests against the local demo workspace, covering expense entry, transaction visibility, mobile navigation, assistant navigation commands, confirmed expense drafts and horizontal overflow. The browser tests do not require a Supabase account and do not test authenticated cloud writes. CI also publishes its generated npm dependency lockfile as a short-lived artifact for review.
 
 ## Data and safety boundaries
 
@@ -60,4 +60,4 @@ The build smoke check verifies the generated production HTML and referenced asse
 - `src/assistantActions.js`: conservative parser for assistant expense drafts; every draft requires user review and confirmation in the expense form; workspace navigation accepts only explicit supported commands.
 - `src/supabaseClient.js`: browser Supabase client configuration.
 - `scripts/verify-build.mjs`: dependency-free production artifact smoke check.
-- `e2e/demo-workflows.spec.js`: desktop and mobile demo-mode browser smoke tests.
+- `e2e/demo-workflows.spec.js` and `e2e/assistant-commands.spec.js`: desktop and mobile demo-mode browser tests, including assistant command workflows.
