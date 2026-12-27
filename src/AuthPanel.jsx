@@ -2,6 +2,12 @@ import { useState } from "react";
 import { ArrowUpRight, X } from "lucide-react";
 import { supabase, supabaseReady } from "./supabaseClient";
 
+function getAuthRedirectUrl() {
+  if (typeof window === "undefined") return "https://opesora.vercel.app";
+  const isLocalDevelopment = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+  return isLocalDevelopment ? window.location.origin : "https://opesora.vercel.app";
+}
+
 export default function AuthPanel({ onClose, initialMode = "signin" }) {
   const [mode, setMode] = useState(initialMode);
   const [email, setEmail] = useState("");
@@ -19,7 +25,7 @@ export default function AuthPanel({ onClose, initialMode = "signin" }) {
 
       if (mode === "forgot") {
         const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-          redirectTo: window.location.origin,
+          redirectTo: getAuthRedirectUrl(),
         });
         if (error) throw error;
         setMessage("If an account exists for this email, a password reset link will arrive shortly. Check your inbox.");
@@ -44,7 +50,7 @@ export default function AuthPanel({ onClose, initialMode = "signin" }) {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { emailRedirectTo: window.location.origin },
+          options: { emailRedirectTo: getAuthRedirectUrl() },
         });
         if (error) throw error;
         if (data.session) onClose();
