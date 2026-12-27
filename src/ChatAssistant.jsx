@@ -246,7 +246,7 @@ export default function ChatAssistant({ expenses, budget, supabase, authUser, on
       let cloudAiError = "";
       if (supabase && !personal) {
         try {
-          const answer = await streamAssistantReply({
+          const result = await streamAssistantReply({
             supabase,
             messages: [
               ...filterCloudHistory(messages),
@@ -257,7 +257,63 @@ export default function ChatAssistant({ expenses, budget, supabase, authUser, on
           });
           setStreamingText("");
           setRemoteAiReady(true);
-          setMessages((items) => [...items, { role: "assistant", text: answer, kind: "generated", sources }]);
+
+          let actionMessage = "";
+          let actionKind = "generated";
+          if (result.toolCalls.length > 1) {
+            actionMessage = "I can prepare one change at a time. Please ask me to do one action first.";
+            actionKind = "knowledge";
+          } else if (result.toolCalls.length === 1) {
+            const { name, arguments: args } = result.toolCalls[0];
+            const amount = Number(args.amount);
+            const validAmount = Number.isFinite(amount) && amount > 0 && amount <= 10000000;
+            const title = typeof args.title === "string" ? args.title.trim() : "";
+            const category = ["Food", "Travel", "Study", "Shopping"].find((item) => item.toLowerCase() === String(args.category || "").toLowerCase());
+            actionKind = "action-draft";
+
+            if (name === "prepare_expense" && title && title.length <= 80 && validAmount && category && typeof onPrepareExpense === "function") {
+              const draft = { title, amount: amount.toFixed(2), category };
+              onPrepareExpense(draft);
+              actionMessage = "I've prepared " + title + " for ₹" + draft.amount + " in " + category + ". Review the form and tap Save expense to confirm.";
+            } else if (name === "prepare_monthly_budget" && validAmount && typeof onPrepareBudget === "function") {
+              onPrepareBudget(amount.toFixed(2));
+              actionMessage = "I've filled your overall monthly budget with ₹" + amount.toFixed(2) + ". Review it on Budgets and tap Save to confirm.";
+            } else if (name === "prepare_category_budget" && validAmount && category && typeof onPrepareCategoryBudget === "function") {
+              onPrepareCategoryBudget({ category, amount: amount.toFixed(2) });
+              actionMessage = "I've filled your " + category + " budget with ₹" + amount.toFixed(2) + ". Review it on Budgets and tap Save to confirm.";
+            } else if (name === "prepare_expense_edit" && title && title.length <= 80 && validAmount && typeof onPrepareExpenseEdit === "function") {
+              const prepared = onPrepareExpenseEdit({ title, amount: amount.toFixed(2) });
+              actionMessage = prepared
+                ? "I found " + title + " and opened its edit form. Review the change and tap Save changes to confirm."
+                : "I couldn't find exactly one expense titled " + title + ". Nothing was changed.";
+            } else if (name === "request_expense_delete" && title && title.length <= 80 && typeof onRequestExpenseDelete === "function") {
+              const outcome = await onRequestExpenseDelete({ title });
+              actionMessage = outcome === "deleted"
+                ? title + " was deleted after your confirmation."
+                : outcome === "cancelled"
+                  ? "Deletion cancelled. Your transaction is unchanged."
+                  : "I couldn't find exactly one expense titled " + title + ". Nothing was changed.";
+              actionKind = "action-delete-confirmation";
+            } else if (name === "navigate_to_page" && ["Overview", "Transactions", "Budgets", "Groups", "Assistant"].includes(args.page) && typeof onNavigate === "function") {
+              onNavigate(args.page);
+              actionMessage = "Opening " + args.page + " for you.";
+              actionKind = "action-navigation";
+            } else {
+              actionMessage = "I couldn't safely prepare that action from the details provided. Nothing was changed.";
+              actionKind = "knowledge";
+            }
+          }
+
+          if (actionMessage) {
+            setMessages((items) => [...items, {
+              role: "assistant",
+              text: [result.answer, actionMessage].filter(Boolean).join("\n\n"),
+              kind: actionKind,
+              sources
+            }]);
+          } else {
+            setMessages((items) => [...items, { role: "assistant", text: result.answer, kind: "generated", sources }]);
+          }
           return;
         } catch (cloudError) {
           setStreamingText("");
@@ -334,7 +390,7 @@ export default function ChatAssistant({ expenses, budget, supabase, authUser, on
             <input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Ask about your budget, UPI safety, saving..." aria-label="Ask Opesora"/>
             <button type="submit" disabled={!draft.trim() || busy} aria-label="Send message"><Send size={17}/></button>
           </form>
-          <p className="chat-disclaimer">Educational information only. Never share passwords, OTPs or UPI PINs. Your dashboard totals and transaction records stay in this browser. When signed in, your chat messages and retrieved public knowledge excerpts may be sent to Opesora's AI provider to generate replies.</p>
+          <p className="chat-disclaimer">Educational information only. Never share passwords, OTPs or UPI PINs. Your dashboard totals and transaction records stay in this browser. Chat messages and public excerpts go to the free NVIDIA model, whose provider may retain prompts and replies for model improvement. Never include passwords, OTPs, UPI PINs or identifying bank details.</p>
         </div>
         <aside className="assistant-side">
           <article className="panel model-panel">

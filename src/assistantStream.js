@@ -9,6 +9,29 @@ export function filterCloudHistory(messages) {
     .map((item) => ({ role: item.role, content: item.text }));
 }
 
+export function mergeToolCallDelta(toolCalls, delta) {
+  const index = Number.isInteger(delta?.index) ? delta.index : toolCalls.length;
+  const current = toolCalls[index] || { id: "", type: "function", function: { name: "", arguments: "" } };
+  if (delta?.id) current.id = delta.id;
+  if (delta?.type) current.type = delta.type;
+  if (delta?.function?.name) current.function.name += delta.function.name;
+  if (typeof delta?.function?.arguments === "string") current.function.arguments += delta.function.arguments;
+  toolCalls[index] = current;
+  return toolCalls;
+}
+
+export function finalizeToolCalls(toolCalls) {
+  return toolCalls.flatMap((call) => {
+    if (!call?.function?.name) return [];
+    try {
+      const args = JSON.parse(call.function.arguments || "{}");
+      if (!args || typeof args !== "object" || Array.isArray(args)) return [];
+      return [{ id: call.id, name: call.function.name, arguments: args }];
+    } catch {
+      return [];
+    }
+  });
+}
 export function extractChatDelta(payload) {
   if (!payload || typeof payload !== "object") return "";
   if (payload.error) throw new Error(typeof payload.error === "string" ? payload.error : "The AI service returned an error.");
@@ -44,6 +67,7 @@ export async function streamAssistantReply({ supabase, messages, context = "", o
   const decoder = new TextDecoder();
   let buffer = "";
   let answer = "";
+  const toolCallDeltas = [];
 
   const consumeLine = (line) => {
     if (!line.startsWith("data:")) return;
@@ -56,6 +80,7 @@ export async function streamAssistantReply({ supabase, messages, context = "", o
       answer += tokenText;
       onToken(answer);
     }
+    (payload.choices?.[0]?.delta?.tool_calls || []).forEach((delta) => mergeToolCallDelta(toolCallDeltas, delta));
   };
 
   try {
@@ -72,6 +97,7 @@ export async function streamAssistantReply({ supabase, messages, context = "", o
     reader.releaseLock();
   }
 
-  if (!answer.trim()) throw new Error("Opesora AI returned an empty reply. Please try again.");
-  return answer.trim();
+  const toolCalls = finalizeToolCalls(toolCallDeltas);
+  if (!answer.trim() && !toolCalls.length) throw new Error("Opesora AI returned an empty reply. Please try again.");
+  return { answer: answer.trim(), toolCalls };
 }

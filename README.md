@@ -36,7 +36,9 @@ Enable OpenID Connect token generation for the Opesora Vercel project (Project S
 
 Conversation history is saved locally in the current browser, separated by signed-in user, and can be cleared with New chat. It is not stored in a new cloud table.
 
-The cloud model receives the conversation history and retrieved public financial-education excerpts. Expense rows, bank statements, balances, and dashboard totals are not sent to the model; deterministic personal calculations continue to run locally. The optional on-device model and curated offline guidance remain available when cloud AI is unavailable. Free-model availability and rate limits are controlled by Vercel AI Gateway; do not switch to a paid model or purchase credits without reviewing the cost first.
+The cloud model receives the conversation history and retrieved public financial-education excerpts. Expense rows, bank statements, balances, and dashboard totals are not sent to the model; local personal-calculation replies are filtered out of cloud conversation history. The selected NVIDIA provider does not advertise zero-data-retention or a no-training guarantee, so users should not include passwords, OTPs, UPI PINs, account identifiers, or other sensitive details in chat.
+
+The model can request a fixed allowlist of app actions: prepare an expense, prepare an overall/category budget, prepare an expense edit, request deletion, or navigate to an app page. The browser validates every argument and uses the existing UI flows. Expense and budget changes remain drafts until the user taps Save; deletion requires the app's explicit confirmation prompt. The model cannot call arbitrary APIs or write directly to the database. The optional on-device model and curated offline guidance remain available when cloud AI is unavailable. Free-model availability and rate limits are controlled by Vercel AI Gateway; do not switch to a paid model or purchase credits without reviewing the cost first.
 
 ## Run locally
 

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { extractChatDelta, filterCloudHistory } from "./assistantStream.js";
+import { extractChatDelta, filterCloudHistory, mergeToolCallDelta, finalizeToolCalls } from "./assistantStream.js";
 
 test("extracts streamed assistant text", () => {
   assert.equal(extractChatDelta({ choices: [{ delta: { content: "Hello" } }] }), "Hello");
@@ -28,4 +28,19 @@ test("cloud history excludes local personal calculations and action drafts", () 
     { role: "assistant", content: "UPI collect requests are payment approvals." },
     { role: "assistant", content: "Welcome." }
   ]);
+});
+
+test("reassembles streamed tool-call arguments into a validated action", () => {
+  const deltas = [];
+  mergeToolCallDelta(deltas, { index: 0, id: "call_1", type: "function", function: { name: "prepare_expense", arguments: "{\\"title\\":\\"Lunch\\"," } });
+  mergeToolCallDelta(deltas, { index: 0, function: { arguments: "\\"amount\\":120,\\"category\\":\\"Food\\"}" } });
+  assert.deepEqual(finalizeToolCalls(deltas), [
+    { id: "call_1", name: "prepare_expense", arguments: { title: "Lunch", amount: 120, category: "Food" } }
+  ]);
+});
+
+test("ignores malformed streamed tool-call JSON", () => {
+  const deltas = [];
+  mergeToolCallDelta(deltas, { index: 0, function: { name: "prepare_expense", arguments: "{broken" } });
+  assert.deepEqual(finalizeToolCalls(deltas), []);
 });
