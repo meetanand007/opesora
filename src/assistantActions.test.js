@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseExpenseDraftCommand, parseWorkspaceNavigationCommand, parseOverallBudgetDraftCommand } from "./assistantActions.js";
+import { parseExpenseDraftCommand, parseWorkspaceNavigationCommand, parseOverallBudgetDraftCommand, parseExpenseEditDraftCommand, parseExpenseDeleteCommand } from "./assistantActions.js";
 
 test("parses explicit expense draft commands", () => {
   assert.deepEqual(parseExpenseDraftCommand("Add expense lunch for ₹150 in food"), {
@@ -56,4 +56,28 @@ test("parses only valid explicit overall budget draft commands", () => {
   assert.equal(parseOverallBudgetDraftCommand("set monthly budget to 10000001"), null);
   assert.equal(parseOverallBudgetDraftCommand("set food budget to 1000"), null);
   assert.equal(parseOverallBudgetDraftCommand("what is my monthly budget"), null);
+});
+
+
+test("parses exact-title expense edit drafts", () => {
+  assert.deepEqual(parseExpenseEditDraftCommand('edit expense "Lunch at campus" to ₹150'), {
+    title: "Lunch at campus",
+    amount: "150.00",
+  });
+  assert.deepEqual(parseExpenseEditDraftCommand("update expense Metro recharge to 275.50"), {
+    title: "Metro recharge",
+    amount: "275.50",
+  });
+  assert.equal(parseExpenseEditDraftCommand("edit expense lunch to 0"), null);
+  assert.equal(parseExpenseEditDraftCommand("edit expense lunch to -20"), null);
+  assert.equal(parseExpenseEditDraftCommand("edit all expenses to 100"), null);
+});
+
+test("parses explicit expense deletion requests only", () => {
+  assert.deepEqual(parseExpenseDeleteCommand('delete expense "Lunch at campus"'), {
+    title: "Lunch at campus",
+  });
+  assert.equal(parseExpenseDeleteCommand("delete all expenses"), null);
+  assert.equal(parseExpenseDeleteCommand("remove my account"), null);
+  assert.equal(parseExpenseDeleteCommand(null), null);
 });

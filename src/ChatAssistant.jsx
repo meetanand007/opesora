@@ -3,7 +3,7 @@ import { ArrowUpRight, Bot, BookOpen, LoaderCircle, Send, Sparkles, Cpu } from "
 import { loadLocalAssistant } from "./localAi";
 import { getCurrentMonthExpenses } from "./finance.js";
 import { safeExternalUrl } from "./safeExternalUrl.js";
-import { parseExpenseDraftCommand, parseWorkspaceNavigationCommand, parseOverallBudgetDraftCommand } from "./assistantActions.js";
+import { parseExpenseDraftCommand, parseWorkspaceNavigationCommand, parseOverallBudgetDraftCommand, parseExpenseEditDraftCommand, parseExpenseDeleteCommand } from "./assistantActions.js";
 
 const money = (value) => new Intl.NumberFormat("en-IN", {
   style: "currency", currency: "INR", maximumFractionDigits: 2
@@ -54,7 +54,7 @@ function personalContext(expenses, budget) {
   ].join("\n");
 }
 
-export default function ChatAssistant({ expenses, budget, supabase, onPrepareExpense, onNavigate, onPrepareBudget }) {
+export default function ChatAssistant({ expenses, budget, supabase, onPrepareExpense, onNavigate, onPrepareBudget, onPrepareExpenseEdit, onRequestExpenseDelete }) {
   const [messages, setMessages] = useState([{
     role: "assistant",
     text: "Hi! I'm Opesora's money guide. I can calculate summaries from your dashboard, or retrieve trusted Indian financial guidance from RBI, NPCI and SEBI."
@@ -96,6 +96,36 @@ export default function ChatAssistant({ expenses, budget, supabase, onPrepareExp
     setMessages((items) => [...items, { role: "user", text: question }]);
     setBusy(true);
     try {
+      const expenseEditDraft = parseExpenseEditDraftCommand(question);
+      if (expenseEditDraft && typeof onPrepareExpenseEdit === "function") {
+        const prepared = onPrepareExpenseEdit(expenseEditDraft);
+        setMessages((items) => [...items, {
+          role: "assistant",
+          text: prepared
+            ? `I found “${expenseEditDraft.title}” and opened its edit form. Review the new amount and tap Save changes to confirm.`
+              : result === "failed"
+                ? "I couldn't complete the deletion. Your transaction remains unchanged; please retry."
+                : `I couldn't find exactly one expense titled “${expenseEditDraft.title}”. No transaction was changed.`,
+          kind: "action-edit-draft"
+        }]);
+        return;
+      }
+
+      const expenseDeleteDraft = parseExpenseDeleteCommand(question);
+      if (expenseDeleteDraft && typeof onRequestExpenseDelete === "function") {
+        const result = await onRequestExpenseDelete(expenseDeleteDraft);
+        setMessages((items) => [...items, {
+          role: "assistant",
+          text: result === "deleted"
+            ? `“${expenseDeleteDraft.title}” was deleted after your confirmation.`
+            : result === "cancelled"
+              ? "Deletion cancelled. Your transaction is unchanged."
+              : `I couldn't find exactly one expense titled “${expenseDeleteDraft.title}”. No transaction was changed.`,
+          kind: "action-delete-confirmation"
+        }]);
+        return;
+      }
+
       const overallBudgetDraft = parseOverallBudgetDraftCommand(question);
       if (overallBudgetDraft && typeof onPrepareBudget === "function") {
         onPrepareBudget(overallBudgetDraft);
