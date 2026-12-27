@@ -39,3 +39,12 @@ test("assistant expense command prepares a draft that needs user confirmation", 
   await page.getByRole("button", { name: /save expense/i }).click();
   await expect(page.getByText("lunch", { exact: true })).toBeVisible();
 });
+
+test("assistant reports a missing expense edit without crashing", async ({ page }) => {
+  await openAssistant(page);
+  await page.getByRole("textbox", { name: "Ask Opesora" }).fill('edit expense "not in my transactions" to ₹150');
+  await page.getByRole("button", { name: "Send message" }).click();
+
+  await expect(page.getByText(/couldn't find exactly one expense titled/i)).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
