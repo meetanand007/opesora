@@ -505,6 +505,15 @@ export default function App() {
         <footer className="footer"><span>© 2026 Opesora</span><span>Built for student life in India <span className="footer-star">✳</span></span></footer>
       </main>
 
+      <nav className="mobile-bottom-nav" aria-label="Primary navigation">
+        {nav.map(({ label, icon: Icon }) => (
+          <button key={label} type="button" className={activeNav === label ? "mobile-nav-item active" : "mobile-nav-item"} aria-current={activeNav === label ? "page" : undefined} onClick={() => setActiveNav(label)}>
+            <Icon size={18}/>
+            <span>{label === "Group split" ? "Groups" : label === "AI assistant" ? "AI" : label}</span>
+          </button>
+        ))}
+      </nav>
+
       {showAuth && <AuthPanel initialMode={authRecoveryMode ? "recovery" : "signin"} onClose={() => { setShowAuth(false); setAuthRecoveryMode(false); }} />}
       {showForm && <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && closeExpenseForm()}><form className="expense-modal" onSubmit={addExpense}><div className="modal-heading"><div><span className="eyebrow">{editingExpenseId ? "UPDATE MONEY MOVE" : "NEW MONEY MOVE"}</span><h2>{editingExpenseId ? "Edit expense" : "Add an expense"}</h2></div><button type="button" className="icon-button" onClick={closeExpenseForm} aria-label="Close"><X size={18}/></button></div><label>What did you spend on?<input autoFocus placeholder="e.g. Lunch, bus pass..." value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}/></label><div className="form-row"><label>Amount (₹)<input type="number" min="0.01" step="0.01" placeholder="0.00" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })}/></label><label>Category<select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option>Food</option><option>Travel</option><option>Study</option><option>Shopping</option></select></label></div><button className="primary-button full-button" type="submit">{editingExpenseId ? "Save changes" : "Save expense"} <ArrowUpRight size={16}/></button>{editingExpenseId && <button type="button" className="secondary-button full-button" onClick={closeExpenseForm}>Cancel editing</button>}<p className="local-note">{authUser ? "Saved to your private Opesora account." : "Saved in this browser only. Sign in to enable cloud saving."}</p></form></div>}
       </div>
