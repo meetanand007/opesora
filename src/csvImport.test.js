@@ -22,7 +22,7 @@ test("imports only debit rows from a typical Indian bank CSV", () => {
 test("supports quoted descriptions, escaped quotes, and comma-formatted amounts", () => {
   const csv = [
     "Transaction Date,Particulars,Amount,Type",
-    '05/12/2026,"Cafe, ""Campus""",1,250.75,DR',
+    '05/12/2026,"Cafe, ""Campus""","1,250.75",DR',
   ].join("\n");
 
   const result = parseBankStatementCsv(csv);
