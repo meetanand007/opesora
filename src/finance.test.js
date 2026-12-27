@@ -158,6 +158,7 @@ test("validates local expenses before rendering or allowing edits", () => {
   assert.equal(isValidLocalExpenseRecord({ ...valid, expenseDate: "2026-12-25", date: "Today" }), true);
   assert.equal(isValidLocalExpenseRecord({ ...valid, id: undefined }), false);
   assert.equal(isValidLocalExpenseRecord({ ...valid, id: "" }), false);
+  assert.equal(isValidLocalExpenseRecord({ ...valid, id: 0 }), false);
   assert.equal(isValidLocalExpenseRecord({ ...valid, id: Number.MAX_SAFE_INTEGER + 1 }), false);
   assert.equal(isValidLocalExpenseRecord({ ...valid, title: " " }), false);
   assert.equal(isValidLocalExpenseRecord({ ...valid, category: "" }), false);

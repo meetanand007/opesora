@@ -98,7 +98,7 @@ export function isValidLocalExpenseRecord(row) {
   const amount = Number(row.amount);
   const hasValidId =
     (typeof row.id === "string" && row.id.trim().length > 0) ||
-    (typeof row.id === "number" && Number.isSafeInteger(row.id) && row.id >= 0);
+    (typeof row.id === "number" && Number.isSafeInteger(row.id) && row.id > 0);
   const expenseDate = row.expenseDate ?? row.expense_date ?? row.date;
   const hasValidDate = expenseDate === "Today" || expenseDate === "Yesterday" || isValidDateKey(expenseDate);
   return hasValidId &&
