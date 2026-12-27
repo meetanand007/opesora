@@ -27,6 +27,8 @@ The assistant supports a small, explicit set of local workspace commands. Exampl
 
 Edit and delete commands require one exact, unique transaction title. Ambiguous matches are rejected. The assistant does not execute arbitrary code or accept bulk/destructive commands.
 
+See [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md) for the automated checks, manual authenticated verification steps, and current release gates.
+
 ## Run locally
 
 Requirements: Node.js 20+ and npm.
