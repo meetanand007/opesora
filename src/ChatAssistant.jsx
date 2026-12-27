@@ -5,6 +5,7 @@ import { getCurrentMonthExpenses } from "./finance.js";
 import { safeExternalUrl } from "./safeExternalUrl.js";
 import { buildKnowledgeFallback } from "./assistantResponses.js";
 import { localKnowledgeAnswer } from "./localKnowledge.js";
+import { streamAssistantReply } from "./assistantStream.js";
 import { parseExpenseDraftCommand, parseWorkspaceNavigationCommand, parseOverallBudgetDraftCommand, parseExpenseEditDraftCommand, parseExpenseDeleteCommand, parseCategoryBudgetDraftCommand } from "./assistantActions.js";
 
 const money = (value) => new Intl.NumberFormat("en-IN", {
@@ -63,6 +64,8 @@ export default function ChatAssistant({ expenses, budget, supabase, onPrepareExp
   }]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  const [streamingText, setStreamingText] = useState("");
+  const [remoteAiReady, setRemoteAiReady] = useState(false);
   const [error, setError] = useState("");
   const [modelStatus, setModelStatus] = useState("idle");
   const [modelProgress, setModelProgress] = useState(0);
@@ -209,7 +212,33 @@ export default function ChatAssistant({ expenses, budget, supabase, onPrepareExp
         }
       }
 
-      // Never ask the language model to answer an unsupported question without grounded context.
+      // Prefer authenticated cloud chat for signed-in users. Only chat messages and public
+      // retrieval excerpts are sent; transaction rows and dashboard totals stay local.
+      let cloudAiError = "";
+      if (supabase && !personal) {
+        try {
+          const answer = await streamAssistantReply({
+            supabase,
+            messages: [
+              ...messages.filter((item) => ["user", "assistant"].includes(item.role)).slice(-10),
+              { role: "user", text: question }
+            ].map((item) => ({ role: item.role, content: item.text })),
+            context: sources.map((item, index) => "[Source " + (index + 1) + ": " + item.title + " | " + item.source + "]\n" + item.excerpt).join("\n\n"),
+            onToken: setStreamingText
+          });
+          setStreamingText("");
+          setRemoteAiReady(true);
+          setMessages((items) => [...items, { role: "assistant", text: answer, kind: "generated", sources }]);
+          return;
+        } catch (cloudError) {
+          setStreamingText("");
+          if (!/Sign in to use cloud AI/i.test(cloudError.message || "")) {
+            cloudAiError = cloudError.message || "Cloud AI is temporarily unavailable.";
+          }
+        }
+      }
+
+      // Never ask the optional local model to answer an unsupported question without grounded context.
       if (modelRef.current && (personal || sources.length > 0)) {
         try {
           const answer = await modelRef.current.generate({ question, context });
@@ -239,7 +268,7 @@ export default function ChatAssistant({ expenses, budget, supabase, onPrepareExp
           sources
         }]);
       }
-      if (retrievalNotice) setError(retrievalNotice);
+      if (retrievalNotice || cloudAiError) setError([retrievalNotice, cloudAiError].filter(Boolean).join(" "));
     } catch (e) {
       setError(e.message || "I couldn't complete that request. Please try again.");
     } finally {
@@ -251,11 +280,11 @@ export default function ChatAssistant({ expenses, budget, supabase, onPrepareExp
     <section className="assistant-page">
       <div className="assistant-intro">
         <div className="assistant-orb"><Sparkles size={22}/></div>
-        <div><div className="eyebrow">O P E S O R A · MONEY GUIDE</div><h1>Ask away.</h1><p>Personal money insights, with trusted Indian financial education.</p></div>
+        <div><div className="eyebrow">O P E S O R A · MONEY GUIDE</div><h1>Ask away.</h1><p>A conversational money companion, grounded in trusted Indian financial education.</p></div>
       </div>
       <div className="assistant-layout">
         <div className="assistant-chat panel">
-          <div className="chat-heading"><div className="chat-avatar"><Bot size={18}/></div><div><b>Opesora assistant</b><span><i/> {modelStatus === "ready" ? "On-device AI · Private calculations" : "Dashboard insights · India knowledge base"}</span></div><span className="chat-mode">{modelStatus === "ready" ? "LOCAL AI" : "RAG SEARCH"}</span></div>
+          <div className="chat-heading"><div className="chat-avatar"><Bot size={18}/></div><div><b>Opesora assistant</b><span><i/> {remoteAiReady ? "Cloud AI · grounded in Indian sources" : modelStatus === "ready" ? "On-device AI · Private calculations" : "Dashboard insights · India knowledge base"}</span></div><span className="chat-mode">{remoteAiReady ? "AI CHAT" : modelStatus === "ready" ? "LOCAL AI" : "RAG SEARCH"}</span></div>
           <div className="chat-messages">
             {messages.map((message, index) => <div className={`chat-message ${message.role}`} key={index}>
               <div className="chat-bubble">{message.text}
@@ -267,7 +296,8 @@ export default function ChatAssistant({ expenses, budget, supabase, onPrepareExp
                 </article>)}
               </div>
             </div>)}
-            {busy && <div className="chat-message assistant"><div className="chat-bubble typing"><LoaderCircle size={15}/> {modelRef.current ? "Thinking locally…" : "Searching your knowledge base…"}</div></div>}
+            {streamingText && <div className="chat-message assistant"><div className="chat-bubble">{streamingText}</div></div>}
+            {busy && !streamingText && <div className="chat-message assistant"><div className="chat-bubble typing"><LoaderCircle size={15}/> {modelRef.current ? "Thinking locally…" : "Searching your knowledge base…"}</div></div>}
             <div ref={bottomRef}/>
           </div>
           {error && <div className="chat-error" role="alert">{error}</div>}
@@ -275,7 +305,7 @@ export default function ChatAssistant({ expenses, budget, supabase, onPrepareExp
             <input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Ask about your budget, UPI safety, saving..." aria-label="Ask Opesora"/>
             <button type="submit" disabled={!draft.trim() || busy} aria-label="Send message"><Send size={17}/></button>
           </form>
-          <p className="chat-disclaimer">Educational information only. Never share passwords, OTPs or UPI PINs. Private expense summaries and model inference stay in this browser; RAG search sends only your question to Opesora's Supabase function.</p>
+          <p className="chat-disclaimer">Educational information only. Never share passwords, OTPs or UPI PINs. Your dashboard totals and transaction records stay in this browser. When signed in, your chat messages and retrieved public knowledge excerpts may be sent to Opesora's AI provider to generate replies.</p>
         </div>
         <aside className="assistant-side">
           <article className="panel model-panel">
