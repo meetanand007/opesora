@@ -5,6 +5,7 @@ const BudgetsPage = lazy(() => import("./WorkspacePages").then((module) => ({ de
 const GroupSplitPage = lazy(() => import("./WorkspacePages").then((module) => ({ default: module.GroupSplitPage })));
 import { supabase } from "./supabaseClient";
 import { getMonthlySpendingInsights, isValidCloudExpenseRecord, filterValidLocalExpenseRecords, requiresLocalExpenseRecovery, localDateKey, parsePositiveBudget } from "./finance.js";
+import { parseBankStatementCsv } from "./csvImport.js";
 import {
   ArrowDownLeft, ArrowUpRight, Bell, ChevronDown, CircleHelp,
   CreditCard, LayoutDashboard, Plus, Search, Settings2, Sparkles,
@@ -79,6 +80,10 @@ export default function App() {
   const [budget, setBudget] = useState(() => parsePositiveBudget(localStorage.getItem("opesora-budget")));
   const [budgetDraft, setBudgetDraft] = useState(() => String(parsePositiveBudget(localStorage.getItem("opesora-budget"))));
   const [showForm, setShowForm] = useState(false);
+  const [statementPreview, setStatementPreview] = useState(null);
+  const [statementError, setStatementError] = useState("");
+  const [statementBusy, setStatementBusy] = useState(false);
+  const statementInputRef = useRef(null);
   const [form, setForm] = useState({ title: "", category: "Food", amount: "" });
   const [editingExpenseId, setEditingExpenseId] = useState(null);
   const [activeNav, setActiveNav] = useState("Overview");
