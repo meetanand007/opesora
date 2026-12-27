@@ -19,7 +19,7 @@ test("demo user can record an expense and find it in transactions", async ({ pag
   await page.getByRole("button", { name: /save expense/i }).click();
 
   await expect(page.getByText("Browser test lunch")).toBeVisible();
-  await page.getByRole("button", { name: "Transactions" }).click();
+  await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Transactions" }).click();
   await expect(page.getByRole("heading", { name: "Your transactions." })).toBeVisible();
   await expect(page.getByText("Browser test lunch")).toBeVisible();
   await expect(page.getByText(/₹145\.50/)).toBeVisible();
