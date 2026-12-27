@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseExpenseDraftCommand, parseWorkspaceNavigationCommand, parseOverallBudgetDraftCommand, parseExpenseEditDraftCommand, parseExpenseDeleteCommand, parseCategoryBudgetDraftCommand } from "./assistantActions.js";
+import { parseExpenseDraftCommand, parseWorkspaceNavigationCommand, parseOverallBudgetDraftCommand, parseExpenseEditDraftCommand, parseExpenseDeleteCommand, parseCategoryBudgetDraftCommand, getExpenseDeleteOutcomeMessage } from "./assistantActions.js";
 
 test("parses explicit expense draft commands", () => {
   assert.deepEqual(parseExpenseDraftCommand("Add expense lunch for ₹150 in food"), {
@@ -96,4 +96,11 @@ test("parses bounded category budget draft commands", () => {
   assert.equal(parseCategoryBudgetDraftCommand("set food budget to 0"), null);
   assert.equal(parseCategoryBudgetDraftCommand("set food budget to -10"), null);
   assert.equal(parseCategoryBudgetDraftCommand("change my overall monthly budget to 12000"), null);
+});
+
+test("describes deletion outcomes without confusing save failures with missing expenses", () => {
+  assert.match(getExpenseDeleteOutcomeMessage("Lunch", "deleted"), /deleted after your confirmation/);
+  assert.match(getExpenseDeleteOutcomeMessage("Lunch", "cancelled"), /unchanged/);
+  assert.match(getExpenseDeleteOutcomeMessage("Lunch", "not-found"), /couldn't find exactly one/);
+  assert.match(getExpenseDeleteOutcomeMessage("Lunch", "failed"), /couldn't verify deletion/);
 });

@@ -84,3 +84,13 @@ export function parseCategoryBudgetDraftCommand(input) {
     amount: amount.toFixed(2),
   };
 }
+
+export function getExpenseDeleteOutcomeMessage(title, outcome) {
+  const label = typeof title === "string" ? title.trim() : "";
+  if (!label) return "I couldn't identify the expense. Nothing was changed.";
+  if (outcome === "deleted") return `“${label}” was deleted after your confirmation.`;
+  if (outcome === "cancelled") return "Deletion cancelled. Your transaction is unchanged.";
+  if (outcome === "not-found") return `I couldn't find exactly one expense titled “${label}”. No transaction was changed.`;
+  if (outcome === "failed") return `I couldn't verify deletion of “${label}”. It remains in your transaction list; please sync and try again.`;
+  return `I couldn't complete the deletion of “${label}”. Your transaction was not confirmed as deleted.`;
+}

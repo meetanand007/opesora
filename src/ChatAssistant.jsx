@@ -6,7 +6,7 @@ import { safeExternalUrl } from "./safeExternalUrl.js";
 import { buildKnowledgeFallback } from "./assistantResponses.js";
 import { localKnowledgeAnswer } from "./localKnowledge.js";
 import { streamAssistantReply, filterCloudHistory } from "./assistantStream.js";
-import { parseExpenseDraftCommand, parseWorkspaceNavigationCommand, parseOverallBudgetDraftCommand, parseExpenseEditDraftCommand, parseExpenseDeleteCommand, parseCategoryBudgetDraftCommand } from "./assistantActions.js";
+import { parseExpenseDraftCommand, parseWorkspaceNavigationCommand, parseOverallBudgetDraftCommand, parseExpenseEditDraftCommand, parseExpenseDeleteCommand, parseCategoryBudgetDraftCommand, getExpenseDeleteOutcomeMessage } from "./assistantActions.js";
 
 const money = (value) => new Intl.NumberFormat("en-IN", {
   style: "currency", currency: "INR", maximumFractionDigits: 2
@@ -148,11 +148,7 @@ export default function ChatAssistant({ expenses, budget, supabase, authUser, on
         const result = await onRequestExpenseDelete(expenseDeleteDraft);
         setMessages((items) => [...items, {
           role: "assistant",
-          text: result === "deleted"
-            ? `“${expenseDeleteDraft.title}” was deleted after your confirmation.`
-            : result === "cancelled"
-              ? "Deletion cancelled. Your transaction is unchanged."
-              : `I couldn't find exactly one expense titled “${expenseDeleteDraft.title}”. No transaction was changed.`,
+          text: getExpenseDeleteOutcomeMessage(expenseDeleteDraft.title, result),
           kind: "action-delete-confirmation"
         }]);
         return;
@@ -289,11 +285,7 @@ export default function ChatAssistant({ expenses, budget, supabase, authUser, on
                 : "I couldn't find exactly one expense titled " + title + ". Nothing was changed.";
             } else if (name === "request_expense_delete" && title && title.length <= 80 && typeof onRequestExpenseDelete === "function") {
               const outcome = await onRequestExpenseDelete({ title });
-              actionMessage = outcome === "deleted"
-                ? title + " was deleted after your confirmation."
-                : outcome === "cancelled"
-                  ? "Deletion cancelled. Your transaction is unchanged."
-                  : "I couldn't find exactly one expense titled " + title + ". Nothing was changed.";
+              actionMessage = getExpenseDeleteOutcomeMessage(title, outcome);
               actionKind = "action-delete-confirmation";
             } else if (name === "navigate_to_page" && ["Overview", "Transactions", "Budgets", "Group split", "AI assistant"].includes(args.page) && typeof onNavigate === "function") {
               onNavigate(args.page);
@@ -308,7 +300,7 @@ export default function ChatAssistant({ expenses, budget, supabase, authUser, on
           if (actionMessage) {
             setMessages((items) => [...items, {
               role: "assistant",
-              text: [result.answer, actionMessage].filter(Boolean).join("\n\n"),
+              text: actionMessage,
               kind: actionKind,
               sources
             }]);
