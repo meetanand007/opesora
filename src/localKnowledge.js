@@ -16,10 +16,10 @@ export function searchLocalKnowledge(query, limit = 3) {
   const useful = terms.filter((term) => !stopWords.has(term));
   if (!useful.length) return [];
   return documents.map((doc) => {
-    const title = doc.title.toLowerCase();
-    const keywords = doc.keywords.map((word) => word.toLowerCase());
-    const excerpt = doc.excerpt.toLowerCase();
-    const score = useful.reduce((total, term) => total + (title.includes(term) ? 4 : 0) + (keywords.some((word) => word.includes(term) || term.includes(word)) ? 3 : 0) + (excerpt.includes(term) ? 1 : 0), 0);
+    const titleTerms = doc.title.toLowerCase().match(/[a-z0-9]+/g) || [];
+    const excerptTerms = new Set(doc.excerpt.toLowerCase().match(/[a-z0-9]+/g) || []);
+    const keywords = new Set(doc.keywords.map((word) => word.toLowerCase()));
+    const score = useful.reduce((total, term) => total + (titleTerms.includes(term) ? 4 : 0) + (keywords.has(term) ? 3 : 0) + (excerptTerms.has(term) ? 1 : 0), 0);
     return { ...doc, score };
   }).filter((doc) => doc.score > 0).sort((a, b) => b.score - a.score).slice(0, Math.max(1, Math.min(limit, 5))).map(({ title, source, url, excerpt }) => ({ title, source, url, excerpt }));
 }
