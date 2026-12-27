@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseExpenseDraftCommand } from "./assistantActions.js";
+import { parseExpenseDraftCommand, parseWorkspaceNavigationCommand } from "./assistantActions.js";
 
 test("parses explicit expense draft commands", () => {
   assert.deepEqual(parseExpenseDraftCommand("Add expense lunch for ₹150 in food"), {
@@ -34,4 +34,15 @@ test("rejects ambiguous or unsafe expense draft commands", () => {
   ]) {
     assert.equal(parseExpenseDraftCommand(value), null, String(value));
   }
+});
+
+
+test("parses only explicit workspace navigation commands", () => {
+  assert.equal(parseWorkspaceNavigationCommand("open transactions"), "Transactions");
+  assert.equal(parseWorkspaceNavigationCommand("show my budgets"), "Budgets");
+  assert.equal(parseWorkspaceNavigationCommand("go to group split"), "Group split");
+  assert.equal(parseWorkspaceNavigationCommand("please open dashboard"), "Overview");
+  assert.equal(parseWorkspaceNavigationCommand("delete all my expenses"), null);
+  assert.equal(parseWorkspaceNavigationCommand("change my budget"), null);
+  assert.equal(parseWorkspaceNavigationCommand(null), null);
 });

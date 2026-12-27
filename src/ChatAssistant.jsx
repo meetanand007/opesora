@@ -3,7 +3,7 @@ import { ArrowUpRight, Bot, BookOpen, LoaderCircle, Send, Sparkles, Cpu } from "
 import { loadLocalAssistant } from "./localAi";
 import { getCurrentMonthExpenses } from "./finance.js";
 import { safeExternalUrl } from "./safeExternalUrl.js";
-import { parseExpenseDraftCommand } from "./assistantActions.js";
+import { parseExpenseDraftCommand, parseWorkspaceNavigationCommand } from "./assistantActions.js";
 
 const money = (value) => new Intl.NumberFormat("en-IN", {
   style: "currency", currency: "INR", maximumFractionDigits: 2
@@ -54,7 +54,7 @@ function personalContext(expenses, budget) {
   ].join("\n");
 }
 
-export default function ChatAssistant({ expenses, budget, supabase, onPrepareExpense }) {
+export default function ChatAssistant({ expenses, budget, supabase, onPrepareExpense, onNavigate }) {
   const [messages, setMessages] = useState([{
     role: "assistant",
     text: "Hi! I'm Opesora's money guide. I can calculate summaries from your dashboard, or retrieve trusted Indian financial guidance from RBI, NPCI and SEBI."
@@ -96,6 +96,17 @@ export default function ChatAssistant({ expenses, budget, supabase, onPrepareExp
     setMessages((items) => [...items, { role: "user", text: question }]);
     setBusy(true);
     try {
+      const navigationTarget = parseWorkspaceNavigationCommand(question);
+      if (navigationTarget && typeof onNavigate === "function") {
+        onNavigate(navigationTarget);
+        setMessages((items) => [...items, {
+          role: "assistant",
+          text: `Opening ${navigationTarget} for you.`,
+          kind: "action-navigation"
+        }]);
+        return;
+      }
+
       const expenseDraft = parseExpenseDraftCommand(question);
       if (expenseDraft && typeof onPrepareExpense === "function") {
         onPrepareExpense(expenseDraft);
