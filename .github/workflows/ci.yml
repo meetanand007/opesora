@@ -33,20 +33,10 @@ jobs:
           node-version: 22
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
         env:
           # Opesora uses the browser runtime; skip downloading optional native CUDA binaries in CI.
           ONNXRUNTIME_NODE_INSTALL: skip
-
-      - name: Generate reproducible dependency lockfile
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-
-      - name: Upload generated dependency lockfile
-        uses: actions/upload-artifact@v4
-        with:
-          name: opesora-dependency-lockfile
-          path: package-lock.json
-          retention-days: 7
 
       - name: Run unit tests
         run: npm test
@@ -59,6 +49,12 @@ jobs:
 
       - name: Verify production build artifacts
         run: npm run test:build
+
+      - name: Cache Playwright browser binaries
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
 
       - name: Install Chromium for browser tests
         run: npx playwright install --with-deps chromium
