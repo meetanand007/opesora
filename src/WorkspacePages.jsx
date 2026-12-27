@@ -31,7 +31,7 @@ export function BudgetsPage({authUser,supabase,budget,budgetDraft,setBudgetDraft
  useEffect(()=>{setLimits({});setDraft({});setNotice("");setBusy(false);setLoadError("");if(!authUser||!supabase){const v=Object.fromEntries(Object.entries(localReadObject("opesora-category-budgets")).filter(([k,n])=>cats.includes(k)&&Number.isFinite(Number(n))&&Number(n)>0).map(([k,n])=>[k,Number(n)]));setLimits(v);setDraft(Object.fromEntries(Object.entries(v).map(([k,n])=>[k,String(n)])));return;}let live=true;supabase.from("budgets").select("category,monthly_limit").eq("user_id",authUser.id).eq("month_start",month()).then(({data,error})=>{if(!live)return;if(error){setLoadError("We couldn’t load your category budgets. Your saved limits haven’t been changed.");return;}if(!Array.isArray(data)||data.some(r=>!isValidCloudCategoryBudgetRecord(r,cats))||new Set(data.filter(r=>r.category!=="Overall").map(r=>r.category)).size!==data.filter(r=>r.category!=="Overall").length){setLoadError("Some saved category budgets contain invalid details and were not applied. Review the affected records before relying on your category limits.");return;}const v={};data.forEach(r=>{if(r.category!=="Overall")v[r.category]=Number(r.monthly_limit);});setLimits(v);setDraft(Object.fromEntries(Object.entries(v).map(([k,n])=>[k,String(n)])));}).catch(()=>{if(live)setLoadError("We couldn’t load your category budgets. Your saved limits haven’t been changed.");});return()=>{live=false;};},[authUser,supabase,loadRetry]);
  async function save(cat){
   const requestUserId=authUser?.id??null;
-  const n=Number(draft[cat]);
+  const n=Number(categoryBudgetDraft?.category===cat ? categoryBudgetDraft.amount : draft[cat]);
   if(!Number.isFinite(n)||n<=0){setNotice("Enter a limit greater than ₹0.");return;}
   setBusy(true);setNotice("");
   try {
@@ -47,7 +47,7 @@ export function BudgetsPage({authUser,supabase,budget,budgetDraft,setBudgetDraft
    }
    const next={...limits,[cat]:n};setLimits(next);
    if(!authUser)localStorage.setItem("opesora-category-budgets",JSON.stringify(next));
-   setNotice(authUser?"Category budget saved.":"Saved in this browser; sign in to sync across devices.");
+   setNotice(authUser?"Category budget saved.":"Saved in this browser; sign in to sync across devices.");if(categoryBudgetDraft?.category===cat)onClearCategoryBudgetDraft?.();
   } catch {
    if(isCurrentAccount(requestUserId))setNotice("The category budget could not be saved because the connection failed. Please retry.");
   } finally {if(isCurrentAccount(requestUserId))setBusy(false);}
