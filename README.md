@@ -22,6 +22,7 @@ The assistant supports a small, explicit set of local workspace commands. Exampl
 - `edit expense "Lunch at campus" to ₹150`: opens the matching expense editor; the user must save changes.
 - `delete expense "Lunch at campus"`: asks for a native confirmation before deletion; cancelling keeps the expense.
 - `set monthly budget to ₹12000`: prefills the overall monthly budget field; the user must save it.
+- `set food budget to ₹2500`: prefills the Food category limit; the user must save it.
 - `open transactions`, `show budgets`, `open group split`, or `open dashboard`: switches workspace sections.
 
 Edit and delete commands require one exact, unique transaction title. Ambiguous matches are rejected. The assistant does not execute arbitrary code or accept bulk/destructive commands.
