@@ -59,5 +59,7 @@ The build smoke check verifies the generated production HTML and referenced asse
 - `src/ChatAssistant.jsx` and `src/localAi.js`: assistant interface and optional local model workflow.
 - `src/assistantActions.js`: conservative parser for assistant expense drafts; every draft requires user review and confirmation in the expense form; workspace navigation accepts only explicit supported commands.
 - `src/supabaseClient.js`: browser Supabase client configuration.
+- `supabase/functions/opesora-knowledge-search/index.ts`: version-controlled India-focused RAG Edge Function.
+- `supabase/README.md`: backend setup, secret boundaries, deployment commands and current migration-history limitations.
 - `scripts/verify-build.mjs`: dependency-free production artifact smoke check.
 - `e2e/demo-workflows.spec.js`: desktop and mobile demo-mode browser smoke tests.
