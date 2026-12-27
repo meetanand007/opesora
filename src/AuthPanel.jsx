@@ -96,7 +96,9 @@ export default function AuthPanel({ onClose, initialMode = "signin" }) {
               ? "Choose a strong password with at least 8 characters, including uppercase, lowercase, a number and a symbol."
               : isSuccess
                 ? "Your account is secure with its new password."
-                : "Sign in to save your expenses securely to your own Opesora account and access them across devices."}
+                : mode === "signup"
+                  ? "Create your account with a strong password: at least 8 characters, including uppercase, lowercase, a number and a symbol."
+                  : "Sign in to save your expenses securely to your own Opesora account and access them across devices."}
         </p>
         {isSuccess ? (
           <>
