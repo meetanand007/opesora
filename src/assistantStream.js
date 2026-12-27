@@ -1,3 +1,14 @@
+export function filterCloudHistory(messages) {
+  return (Array.isArray(messages) ? messages : [])
+    .filter((item) => {
+      if (item?.role === "user") return true;
+      if (item?.role !== "assistant") return false;
+      return item.kind !== "personal" && !String(item.kind || "").startsWith("action");
+    })
+    .slice(-10)
+    .map((item) => ({ role: item.role, content: item.text }));
+}
+
 export function extractChatDelta(payload) {
   if (!payload || typeof payload !== "object") return "";
   if (payload.error) throw new Error(typeof payload.error === "string" ? payload.error : "The AI service returned an error.");
