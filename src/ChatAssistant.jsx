@@ -73,7 +73,7 @@ export default function ChatAssistant({ expenses, budget, supabase, onPrepareExp
   const modelRef = useRef(null);
   const bottomRef = useRef(null);
 
-  useEffect(() => bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }), [messages, busy]);
+  useEffect(() => bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }), [messages, busy, streamingText]);
 
   async function enableModel() {
     if (modelStatus === "loading" || modelRef.current) return;
