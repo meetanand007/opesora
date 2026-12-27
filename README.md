@@ -6,6 +6,7 @@ Opesora is a student-first personal finance workspace for tracking spending, pla
 
 - Responsive dashboard with safe-to-spend guidance, monthly spending insights, and accessible mobile bottom navigation.
 - Manual expense creation, editing, deletion, and transaction search.
+- Private, browser-side CSV bank statement import with debit-only parsing, duplicate detection, preview, and explicit confirmation.
 - Monthly and category budgets.
 - Group expense splitting with paise-aware equal shares, net balances across multiple payers, and recorded settlements.
 - Optional Supabase authentication and owner-scoped cloud storage.
@@ -46,7 +47,8 @@ The build smoke check verifies the generated production HTML and referenced asse
 
 - Demo-mode expenses and budgets are stored in the current browser's local storage.
 - Signed-in expenses, budgets, and group records use the configured Supabase project and its row-level security policies.
-- Opesora does not connect to bank accounts, read SMS messages, collect bank passwords, UPI PINs, or OTPs.
+- CSV statement import reads a file locally in the browser; it does not connect to a bank account or upload the source file.
+- Opesora does not connect to bank accounts automatically, read SMS messages, collect bank passwords, UPI PINs, or OTPs.
 - Group Split records calculations and settlement status only. It does not initiate transfers or move money.
 - Dashboard insights are estimates based only on transactions entered or synced into Opesora; they are not financial advice or guaranteed forecasts.
 
@@ -55,6 +57,7 @@ The build smoke check verifies the generated production HTML and referenced asse
 - `src/App.jsx`: application shell, authentication state, dashboard, and expense workflow.
 - `src/WorkspacePages.jsx`: category budgets and Group Split.
 - `src/finance.js`: date, equal-split, and net-balance calculations.
+- `src/csvImport.js`: local CSV statement parser that excludes credits and validates imported debit rows.
 - `src/finance.test.js`: unit tests for finance calculations.
 - `src/ChatAssistant.jsx` and `src/localAi.js`: assistant interface and optional local model workflow.
 - `src/assistantActions.js`: conservative parser for assistant expense drafts; expense drafts require confirmation in the expense form; overall-budget drafts prefill the existing budget field and require the user to save; workspace navigation accepts only explicit supported commands.
