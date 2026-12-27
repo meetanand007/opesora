@@ -47,6 +47,9 @@ jobs:
       - name: Build Opesora
         run: npm run build
 
+      - name: Verify production build artifacts
+        run: npm run test:build
+
   codeql:
     name: Source code security scan
     runs-on: ubuntu-latest
