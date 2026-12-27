@@ -79,6 +79,7 @@ export default function App() {
   const [expenses, setExpenses] = useState(readExpenses);
   const [budget, setBudget] = useState(() => parsePositiveBudget(localStorage.getItem("opesora-budget")));
   const [budgetDraft, setBudgetDraft] = useState(() => String(parsePositiveBudget(localStorage.getItem("opesora-budget"))));
+  const [categoryBudgetDraft, setCategoryBudgetDraft] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [statementPreview, setStatementPreview] = useState(null);
   const [statementError, setStatementError] = useState("");
@@ -424,6 +425,12 @@ export default function App() {
     setBudgetDraft(String(amount));
   }
 
+  function prepareCategoryBudgetDraft(draft) {
+    if (!draft || !["Food", "Travel", "Study", "Shopping"].includes(draft.category) || !Number.isFinite(Number(draft.amount)) || Number(draft.amount) <= 0) return;
+    setCategoryBudgetDraft(draft);
+    setActiveNav("Budgets");
+  }
+
   function prepareExpenseEditDraft(draft) {
     const matches = expenses.filter((item) => item.title.trim().toLowerCase() === draft.title.trim().toLowerCase());
     if (matches.length !== 1) return false;
@@ -567,7 +574,7 @@ export default function App() {
 
         {cloudError && (authUser || cloudStatus === "SESSION ISSUE" || cloudStatus === "LOCAL SAVE ISSUE") && <div className="cloud-error-banner" role="alert"><span>{cloudError}</span>{cloudCanRetry && <button type="button" onClick={() => setCloudRetry((value) => value + 1)}>Retry sync</button>}</div>}
 
-        {activeNav === "AI assistant" ? <Suspense fallback={<div className="assistant-loading" role="status">Preparing your money guide…</div>}><ChatAssistant key={authUser?.id ?? "demo"} expenses={expenses} budget={budget} supabase={supabase} onPrepareExpense={prepareExpenseDraft} onNavigate={setActiveNav} onPrepareBudget={prepareBudgetDraft} onPrepareExpenseEdit={prepareExpenseEditDraft} onRequestExpenseDelete={requestExpenseDeleteDraft} /></Suspense> : activeNav === "Overview" || activeNav === "Transactions" ? <>
+        {activeNav === "AI assistant" ? <Suspense fallback={<div className="assistant-loading" role="status">Preparing your money guide…</div>}><ChatAssistant key={authUser?.id ?? "demo"} expenses={expenses} budget={budget} supabase={supabase} onPrepareExpense={prepareExpenseDraft} onNavigate={setActiveNav} onPrepareBudget={prepareBudgetDraft} onPrepareExpenseEdit={prepareExpenseEditDraft} onRequestExpenseDelete={requestExpenseDeleteDraft} onPrepareCategoryBudget={prepareCategoryBudgetDraft} /></Suspense> : activeNav === "Overview" || activeNav === "Transactions" ? <>
           <section className="welcome-row"><div><div className="eyebrow">{todayLabel}</div><h1>{activeNav === "Overview" ? "A little more clarity." : "Your transactions."}</h1><p>{activeNav === "Overview" ? "Your money has a plan. Let's keep it that way." : "Every small expense adds up. Keep an eye on the details."}</p></div><button className="primary-button" onClick={openNewExpense}><Plus size={17}/> Add expense</button></section>
 {activeNav === "Transactions" ? <>
           <section className="transactions-overview">
@@ -608,7 +615,7 @@ export default function App() {
 
           <section className="content-grid"><article className="panel transactions-panel"><div className="panel-heading"><div><h2>Recent activity</h2><p>Your latest money moves</p></div><button className="text-button" onClick={() => setActiveNav("Transactions")}>View all <ArrowUpRight size={14}/></button></div><div className="search-box"><Search size={16}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search expenses"/></div><div className="transaction-list">{filtered.length ? filtered.slice(0, 5).map((item) => <div className="transaction" key={item.id}><div className="transaction-emoji">{item.icon}</div><div className="transaction-info"><b>{item.title}</b><span>{item.category} · {item.date}</span></div><strong>-{money(item.amount)}</strong></div>) : <div className="empty-state">No matching expenses yet.</div>}</div></article>
           <article className="panel budget-panel"><div className="panel-heading"><div><h2>Monthly budget</h2><p>A plan, not a restriction</p></div><span className="budget-symbol"><Target size={18}/></span></div><div className="budget-number">{money(budget)}</div><div className="budget-caption">Your monthly spending limit</div><div className="budget-bar"><div style={{ width: `${Math.min(100, spent / budget * 100)}%` }}/></div><div className="budget-legend"><span><i className="legend-spent"/> Spent <b>{money(spent)}</b></span><span><i className="legend-left"/> Left <b>{money(Math.max(0, budget-spent))}</b></span></div><label className="budget-edit">Adjust budget<input type="number" min="0.01" step="0.01" value={budgetDraft} onChange={(e) => setBudgetDraft(e.target.value)} onBlur={() => saveBudget()}/></label></article></section>
-        </>}</> : activeNav === "Budgets" ? <Suspense fallback={<div className="assistant-loading" role="status">Opening your budgets…</div>}><BudgetsPage key={authUser?.id ?? "demo"} authUser={authUser} supabase={supabase} budget={budget} budgetDraft={budgetDraft} setBudgetDraft={setBudgetDraft} expenses={expenses} saveOverallBudget={saveBudget}/></Suspense> : <Suspense fallback={<div className="assistant-loading" role="status">Opening your group split…</div>}><GroupSplitPage key={authUser?.id ?? "demo"} authUser={authUser} supabase={supabase}/></Suspense>}
+        </>}</> : activeNav === "Budgets" ? <Suspense fallback={<div className="assistant-loading" role="status">Opening your budgets…</div>}><BudgetsPage key={authUser?.id ?? "demo"} authUser={authUser} supabase={supabase} budget={budget} budgetDraft={budgetDraft} setBudgetDraft={setBudgetDraft} expenses={expenses} saveOverallBudget={saveBudget} categoryBudgetDraft={categoryBudgetDraft} onClearCategoryBudgetDraft={() => setCategoryBudgetDraft(null)}/></Suspense> : <Suspense fallback={<div className="assistant-loading" role="status">Opening your group split…</div>}><GroupSplitPage key={authUser?.id ?? "demo"} authUser={authUser} supabase={supabase}/></Suspense>}
 
         {activeNav === "Overview" && <button
           type="button"

@@ -3,7 +3,7 @@ import { ArrowUpRight, Bot, BookOpen, LoaderCircle, Send, Sparkles, Cpu } from "
 import { loadLocalAssistant } from "./localAi";
 import { getCurrentMonthExpenses } from "./finance.js";
 import { safeExternalUrl } from "./safeExternalUrl.js";
-import { parseExpenseDraftCommand, parseWorkspaceNavigationCommand, parseOverallBudgetDraftCommand, parseExpenseEditDraftCommand, parseExpenseDeleteCommand } from "./assistantActions.js";
+import { parseExpenseDraftCommand, parseWorkspaceNavigationCommand, parseOverallBudgetDraftCommand, parseExpenseEditDraftCommand, parseExpenseDeleteCommand, parseCategoryBudgetDraftCommand } from "./assistantActions.js";
 
 const money = (value) => new Intl.NumberFormat("en-IN", {
   style: "currency", currency: "INR", maximumFractionDigits: 2
@@ -54,7 +54,7 @@ function personalContext(expenses, budget) {
   ].join("\n");
 }
 
-export default function ChatAssistant({ expenses, budget, supabase, onPrepareExpense, onNavigate, onPrepareBudget, onPrepareExpenseEdit, onRequestExpenseDelete }) {
+export default function ChatAssistant({ expenses, budget, supabase, onPrepareExpense, onNavigate, onPrepareBudget, onPrepareExpenseEdit, onRequestExpenseDelete, onPrepareCategoryBudget }) {
   const [messages, setMessages] = useState([{
     role: "assistant",
     text: "Hi! I'm Opesora's money guide. I can calculate summaries from your dashboard, or retrieve trusted Indian financial guidance from RBI, NPCI and SEBI."
@@ -122,6 +122,17 @@ export default function ChatAssistant({ expenses, budget, supabase, onPrepareExp
               ? "Deletion cancelled. Your transaction is unchanged."
               : `I couldn't find exactly one expense titled “${expenseDeleteDraft.title}”. No transaction was changed.`,
           kind: "action-delete-confirmation"
+        }]);
+        return;
+      }
+
+      const categoryBudgetDraft = parseCategoryBudgetDraftCommand(question);
+      if (categoryBudgetDraft && typeof onPrepareCategoryBudget === "function") {
+        onPrepareCategoryBudget(categoryBudgetDraft);
+        setMessages((items) => [...items, {
+          role: "assistant",
+          text: `I've filled your ${categoryBudgetDraft.category} monthly limit with ₹${categoryBudgetDraft.amount}. Review it on the Budgets page and tap Save to confirm.`,
+          kind: "action-category-budget-draft"
         }]);
         return;
       }
