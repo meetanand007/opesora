@@ -21,7 +21,7 @@ export function searchLocalKnowledge(query, limit = 3) {
     const keywords = new Set(doc.keywords.map((word) => word.toLowerCase()));
     const score = useful.reduce((total, term) => total + (titleTerms.includes(term) ? 4 : 0) + (keywords.has(term) ? 3 : 0) + (excerptTerms.has(term) ? 1 : 0), 0);
     return { ...doc, score };
-  }).filter((doc) => doc.score > 0).sort((a, b) => b.score - a.score).slice(0, Math.max(1, Math.min(limit, 5))).map(({ title, source, url, excerpt }) => ({ title, source, url, excerpt }));
+  }).filter((doc) => doc.score >= 3).sort((a, b) => b.score - a.score).slice(0, Math.max(1, Math.min(limit, 5))).map(({ title, source, url, excerpt }) => ({ title, source, url, excerpt }));
 }
 
 export function localKnowledgeAnswer(query) {
