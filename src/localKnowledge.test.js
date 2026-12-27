@@ -24,4 +24,6 @@ test("returns official source attribution", () => {
   const result = localKnowledgeAnswer("What is a UPI collect request?");
   assert.equal(result.sources[0].source, "National Payments Corporation of India — UPI FAQs");
   assert.match(result.text, /not personalised financial advice/);
+  assert.match(result.text, /\\n\\n/);
+  assert.doesNotMatch(result.text, /\\\\n/);
 });
