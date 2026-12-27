@@ -209,7 +209,8 @@ export default function ChatAssistant({ expenses, budget, supabase, onPrepareExp
         }
       }
 
-      if (modelRef.current) {
+      // Never ask the language model to answer an unsupported question without grounded context.
+      if (modelRef.current && (personal || sources.length > 0)) {
         try {
           const answer = await modelRef.current.generate({ question, context });
           setMessages((items) => [...items, {
