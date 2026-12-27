@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Bot, BookOpen, LoaderCircle, Send, Sparkles, Cpu } from "lucide-react";
+import { ArrowUpRight, Bot, BookOpen, LoaderCircle, Send, Sparkles, Cpu, Plus } from "lucide-react";
 import { loadLocalAssistant } from "./localAi";
 import { getCurrentMonthExpenses } from "./finance.js";
 import { safeExternalUrl } from "./safeExternalUrl.js";
@@ -57,11 +57,12 @@ function personalContext(expenses, budget) {
   ].join("\n");
 }
 
-export default function ChatAssistant({ expenses, budget, supabase, onPrepareExpense, onNavigate, onPrepareBudget, onPrepareExpenseEdit, onRequestExpenseDelete, onPrepareCategoryBudget }) {
-  const [messages, setMessages] = useState([{
-    role: "assistant",
-    text: "Hi! I'm Opesora's money guide. I can calculate summaries from your dashboard, or retrieve trusted Indian financial guidance from RBI, NPCI and SEBI."
-  }]);
+const welcomeMessage = { role: "assistant", text: "Hi! I'm Opesora's money guide. I can help you understand your spending, plan a budget, or explore trusted Indian financial guidance." };
+
+export default function ChatAssistant({ expenses, budget, supabase, authUser, onPrepareExpense, onNavigate, onPrepareBudget, onPrepareExpenseEdit, onRequestExpenseDelete, onPrepareCategoryBudget }) {
+  const [messages, setMessages] = useState([welcomeMessage]);
+  const historyKey = "opesora:assistant-history:" + (authUser?.id || "demo");
+  const [loadedHistoryKey, setLoadedHistoryKey] = useState("");
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [streamingText, setStreamingText] = useState("");
@@ -73,7 +74,35 @@ export default function ChatAssistant({ expenses, budget, supabase, onPrepareExp
   const modelRef = useRef(null);
   const bottomRef = useRef(null);
 
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(historyKey) || "null");
+      const valid = Array.isArray(saved)
+        ? saved.filter((item) => item && ["user", "assistant"].includes(item.role) && typeof item.text === "string").slice(-60)
+        : [];
+      setMessages(valid.length ? valid : [welcomeMessage]);
+    } catch {
+      setMessages([welcomeMessage]);
+    }
+    setLoadedHistoryKey(historyKey);
+  }, [historyKey]);
+
+  useEffect(() => {
+    if (loadedHistoryKey !== historyKey) return;
+    try {
+      window.localStorage.setItem(historyKey, JSON.stringify(messages.slice(-60)));
+    } catch {
+      // Chat remains usable when browser storage is unavailable or full.
+    }
+  }, [messages, historyKey, loadedHistoryKey]);
+
   useEffect(() => bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }), [messages, busy, streamingText]);
+
+  function startNewChat() {
+    setMessages([welcomeMessage]);
+    setError("");
+    setStreamingText("");
+  }
 
   async function enableModel() {
     if (modelStatus === "loading" || modelRef.current) return;
@@ -284,7 +313,7 @@ export default function ChatAssistant({ expenses, budget, supabase, onPrepareExp
       </div>
       <div className="assistant-layout">
         <div className="assistant-chat panel">
-          <div className="chat-heading"><div className="chat-avatar"><Bot size={18}/></div><div><b>Opesora assistant</b><span><i/> {remoteAiReady ? "Cloud AI · grounded in Indian sources" : modelStatus === "ready" ? "On-device AI · Private calculations" : "Dashboard insights · India knowledge base"}</span></div><span className="chat-mode">{remoteAiReady ? "AI CHAT" : modelStatus === "ready" ? "LOCAL AI" : "RAG SEARCH"}</span></div>
+          <div className="chat-heading"><div className="chat-avatar"><Bot size={18}/></div><div><b>Opesora assistant</b><span><i/> {remoteAiReady ? "Cloud AI · grounded in Indian sources" : modelStatus === "ready" ? "On-device AI · Private calculations" : "Dashboard insights · India knowledge base"}</span></div><span className="chat-mode">{remoteAiReady ? "AI CHAT" : modelStatus === "ready" ? "LOCAL AI" : "RAG SEARCH"}</span><button type="button" className="chat-new-button" onClick={startNewChat} disabled={busy}><Plus size={13}/> New chat</button></div>
           <div className="chat-messages">
             {messages.map((message, index) => <div className={`chat-message ${message.role}`} key={index}>
               <div className="chat-bubble">{message.text}
