@@ -5,6 +5,7 @@ const BudgetsPage = lazy(() => import("./WorkspacePages").then((module) => ({ de
 const GroupSplitPage = lazy(() => import("./WorkspacePages").then((module) => ({ default: module.GroupSplitPage })));
 import { supabase } from "./supabaseClient";
 import { getMonthlySpendingInsights, isValidCloudExpenseRecord, filterValidLocalExpenseRecords, requiresLocalExpenseRecovery, localDateKey, parsePositiveBudget } from "./finance.js";
+import { parseBankStatementCsv } from "./csvImport.js";
 import {
   ArrowDownLeft, ArrowUpRight, Bell, ChevronDown, CircleHelp,
   CreditCard, LayoutDashboard, Plus, Search, Settings2, Sparkles,
@@ -79,6 +80,10 @@ export default function App() {
   const [budget, setBudget] = useState(() => parsePositiveBudget(localStorage.getItem("opesora-budget")));
   const [budgetDraft, setBudgetDraft] = useState(() => String(parsePositiveBudget(localStorage.getItem("opesora-budget"))));
   const [showForm, setShowForm] = useState(false);
+  const [statementPreview, setStatementPreview] = useState(null);
+  const [statementError, setStatementError] = useState("");
+  const [statementBusy, setStatementBusy] = useState(false);
+  const statementInputRef = useRef(null);
   const [form, setForm] = useState({ title: "", category: "Food", amount: "" });
   const [editingExpenseId, setEditingExpenseId] = useState(null);
   const [activeNav, setActiveNav] = useState("Overview");
@@ -301,6 +306,104 @@ export default function App() {
     }
   }
 
+  async function handleStatementFileChange(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    try {
+      if (file.size > 2 * 1024 * 1024) throw new Error("CSV files must be smaller than 2 MB.");
+      const parsed = parseBankStatementCsv(await file.text());
+      const keyFor = (item) => [item.expenseDate || item.expense_date, item.title.trim().toLowerCase(), Number(item.amount).toFixed(2)].join("|");
+      const seen = new Set(expenses.map(keyFor));
+      const transactions = [];
+      let duplicates = 0;
+      for (const item of parsed.transactions) {
+        const key = keyFor(item);
+        if (seen.has(key)) {
+          duplicates += 1;
+          continue;
+        }
+        seen.add(key);
+        transactions.push(item);
+      }
+      setStatementPreview({ filename: file.name, transactions, duplicates, skipped: parsed.skipped });
+      setStatementError("");
+    } catch (error) {
+      setStatementPreview(null);
+      setStatementError(error.message || "This statement could not be read.");
+    }
+  }
+
+  async function confirmStatementImport() {
+    if (!statementPreview?.transactions?.length || statementBusy) return;
+    setStatementBusy(true);
+    setStatementError("");
+
+    const today = localDateKey(new Date());
+    const yesterdayDate = new Date();
+    yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+    const yesterday = localDateKey(yesterdayDate);
+    const iconFor = (category) => category === "Food" ? "🍜" : category === "Travel" ? "🚌" : category === "Study" ? "📖" : "🛍️";
+    const dateLabel = (date) => date === today ? "Today" : date === yesterday ? "Yesterday" : new Date(date + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+    const records = statementPreview.transactions.map((item) => ({
+      title: item.title,
+      category: item.category,
+      amount: Number(item.amount),
+      expenseDate: item.expenseDate,
+      date: dateLabel(item.expenseDate),
+      icon: iconFor(item.category),
+    }));
+
+    try {
+      if (authUser && supabase) {
+        const payload = records.map((item) => ({
+          user_id: authUser.id,
+          amount: item.amount,
+          category: item.category,
+          note: item.title,
+          payment_method: "other",
+          expense_date: item.expenseDate,
+        }));
+        const { data, error } = await supabase.from("expenses").insert(payload).select("id,amount,category,note,expense_date");
+        if (!isCurrentAccount(authUser.id)) return;
+        if (error || !Array.isArray(data) || data.length !== payload.length || data.some((row) => !row.id)) {
+          setCloudStatus("IMPORT FAILED");
+          setStatementError("We couldn't verify every imported transaction. Your current transaction list was left unchanged; please retry.");
+          return;
+        }
+        const imported = data.map((row, index) => ({
+          ...records[index],
+          id: row.id,
+          title: row.note,
+          amount: Number(row.amount),
+          category: row.category,
+          expenseDate: row.expense_date,
+        }));
+        setExpenses((items) => [...imported, ...items]);
+        setCloudStatus("CLOUD SYNC");
+        setCloudError("");
+      } else {
+        const nextExpenses = [
+          ...records.map((item, index) => ({ ...item, id: Date.now() + index })),
+          ...expenses,
+        ];
+        if (!persistLocalExpenses(nextExpenses)) {
+          setCloudStatus("LOCAL SAVE ISSUE");
+          setStatementError("Your browser couldn't save this import. Your previous transactions were kept; free up browser storage and retry.");
+          return;
+        }
+        setExpenses(nextExpenses);
+      }
+      setStatementPreview(null);
+    } catch {
+      if (authUser && !isCurrentAccount(authUser.id)) return;
+      setStatementError("The statement import failed. Your displayed transactions are unchanged; please retry.");
+    } finally {
+      setStatementBusy(false);
+    }
+  }
+
   function openNewExpense() {
     setEditingExpenseId(null);
     setForm({ title: "", category: "Food", amount: "" });
@@ -461,7 +564,9 @@ export default function App() {
             </div>
           </section>
           <section className="panel all-transactions-panel">
-            <div className="panel-heading"><div><h2>All transactions</h2><p>Your recorded money moves, newest first</p></div><span className="transaction-count">{filtered.length} shown</span></div>
+            <div className="panel-heading"><div><h2>All transactions</h2><p>Your recorded money moves, newest first</p></div><div className="transaction-heading-actions"><button type="button" className="secondary-button" onClick={() => statementInputRef.current?.click()}>Import CSV</button><span className="transaction-count">{filtered.length} shown</span></div></div>
+            <input ref={statementInputRef} type="file" accept=".csv,text/csv" aria-label="Choose bank statement CSV" hidden onChange={handleStatementFileChange}/>
+            {statementError && !statementPreview && <p className="workspace-notice" role="alert">{statementError}</p>}
             <div className="search-box"><Search size={16}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search expenses"/></div>
             <div className="transaction-list full-transaction-list">{filtered.length ? filtered.map((item) => <div className="transaction transaction-manage" key={item.id}><div className="transaction-emoji">{item.icon}</div><div className="transaction-info"><b>{item.title}</b><span>{item.category} · {item.date}</span></div><strong>-{money(item.amount)}</strong><div className="transaction-actions"><button type="button" onClick={() => editExpense(item)} aria-label={`Edit ${item.title}`} title="Edit expense"><Pencil size={15}/></button><button type="button" onClick={() => deleteExpense(item)} aria-label={`Delete ${item.title}`} title="Delete expense"><Trash2 size={15}/></button></div></div>) : <div className="empty-state">No matching expenses yet.</div>}</div>
           </section>
@@ -529,6 +634,19 @@ export default function App() {
       </nav>
 
       {showAuth && <AuthPanel initialMode={authRecoveryMode ? "recovery" : "signin"} onClose={() => { setShowAuth(false); setAuthRecoveryMode(false); }} />}
+      {statementPreview && <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && !statementBusy && setStatementPreview(null)}>
+        <section className="expense-modal statement-import-modal" role="dialog" aria-modal="true" aria-labelledby="statement-import-title">
+          <div className="modal-heading"><div><span className="eyebrow">PRIVATE CSV IMPORT</span><h2 id="statement-import-title">Review statement</h2></div><button type="button" className="icon-button" aria-label="Close import preview" disabled={statementBusy} onClick={() => setStatementPreview(null)}><X size={18}/></button></div>
+          <p className="local-note">{statementPreview.filename} · {statementPreview.transactions.length} new debits · {statementPreview.duplicates} duplicates skipped · {statementPreview.skipped} credits or invalid rows skipped.</p>
+          <p className="local-note">The file is read in this browser. Only the transactions you confirm are saved to Opesora; credits and balances are not imported.</p>
+          {statementError && <p className="workspace-notice" role="alert">{statementError}</p>}
+          <div className="statement-preview-list">{statementPreview.transactions.slice(0, 8).map((item, index) => <div className="statement-preview-row" key={item.expenseDate + item.title + item.amount + index}><span>{item.title}<small>{item.category} · {item.expenseDate}</small></span><b>{money(item.amount)}</b></div>)}</div>
+          {statementPreview.transactions.length > 8 && <p className="local-note">Showing 8 of {statementPreview.transactions.length} transactions.</p>}
+          {!statementPreview.transactions.length && <p className="workspace-notice">All debit transactions in this file already exist in your list.</p>}
+          <button type="button" className="primary-button full-button" disabled={statementBusy || !statementPreview.transactions.length} onClick={confirmStatementImport}>{statementBusy ? "Importing…" : `Import ${statementPreview.transactions.length} expenses`}</button>
+          <button type="button" className="secondary-button full-button" disabled={statementBusy} onClick={() => { setStatementPreview(null); setStatementError(""); }}>Cancel</button>
+        </section>
+      </div>}
       {showForm && <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && closeExpenseForm()}><form className="expense-modal" onSubmit={addExpense}><div className="modal-heading"><div><span className="eyebrow">{editingExpenseId ? "UPDATE MONEY MOVE" : "NEW MONEY MOVE"}</span><h2>{editingExpenseId ? "Edit expense" : "Add an expense"}</h2></div><button type="button" className="icon-button" onClick={closeExpenseForm} aria-label="Close"><X size={18}/></button></div><label>What did you spend on?<input autoFocus placeholder="e.g. Lunch, bus pass..." value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}/></label><div className="form-row"><label>Amount (₹)<input type="number" min="0.01" step="0.01" placeholder="0.00" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })}/></label><label>Category<select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option>Food</option><option>Travel</option><option>Study</option><option>Shopping</option></select></label></div><button className="primary-button full-button" type="submit">{editingExpenseId ? "Save changes" : "Save expense"} <ArrowUpRight size={16}/></button>{editingExpenseId && <button type="button" className="secondary-button full-button" onClick={closeExpenseForm}>Cancel editing</button>}<p className="local-note">{authUser ? "Saved to your private Opesora account." : "Saved in this browser only. Sign in to enable cloud saving."}</p></form></div>}
       </div>
     </>
