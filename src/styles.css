@@ -215,3 +215,11 @@
     scroll-behavior: auto !important;
   }
 }
+
+
+/* Accessible assistant shortcut: stays clear of Android browser controls and bottom nav. */
+.assistant-fab{position:fixed;right:22px;bottom:28px;z-index:14;display:flex;align-items:center;gap:10px;padding:9px 15px 9px 9px;border:1px solid #806b3f;border-radius:999px;background:linear-gradient(135deg,#e6ca86,#c9a85d);color:#211d12;box-shadow:0 8px 28px #0008;font-size:12px;font-weight:800;letter-spacing:.1px;cursor:pointer;min-height:54px}
+.assistant-fab-icon{position:relative;width:35px;height:35px;display:grid;place-items:center;border-radius:50%;background:#27251d;color:#f2d99d;flex:none}
+.assistant-fab-icon span{position:absolute;right:-3px;top:-5px;color:#fff4ce;font-size:13px}
+.assistant-fab:focus-visible{outline:3px solid #f4dfa9;outline-offset:3px}
+@media(max-width:640px){.assistant-fab{right:14px;bottom:calc(88px + env(safe-area-inset-bottom));min-height:48px;padding:6px 12px 6px 6px;gap:7px}.assistant-fab-icon{width:34px;height:34px}.assistant-fab-label{font-size:11px}}

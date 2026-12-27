@@ -207,9 +207,15 @@ export default function ChatAssistant({ expenses, budget, supabase, onPrepareExp
           kind: "knowledge"
         }]);
       } else {
+        const lead = sources[0];
+        const passage = String(lead?.excerpt || "").trim();
+        const concise = passage.length > 620 ? passage.slice(0, 617).replace(/\s+\S*$/, "") + "…" : passage;
+        const answer = lead && concise
+          ? `Here's the relevant guidance I found: ${concise}\n\nThis is a summary of the linked ${lead.source || "reference"} material, not personalised financial advice. You can enable on-device AI below for a more conversational response.`
+          : "I couldn't find a close match in the current India-focused knowledge library. Try asking about budgeting, UPI safety, payment fraud, saving, borrowing or investment risks.";
         setMessages((items) => [...items, {
           role: "assistant",
-          text: "I found these relevant passages in Opesora's trusted financial knowledge library. Enable on-device AI to have the local language model turn retrieved material into a conversational answer.",
+          text: answer,
           kind: "knowledge",
           sources
         }]);
