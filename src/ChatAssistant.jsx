@@ -5,7 +5,7 @@ import { getCurrentMonthExpenses } from "./finance.js";
 import { safeExternalUrl } from "./safeExternalUrl.js";
 import { buildKnowledgeFallback } from "./assistantResponses.js";
 import { localKnowledgeAnswer } from "./localKnowledge.js";
-import { streamAssistantReply } from "./assistantStream.js";
+import { streamAssistantReply, filterCloudHistory } from "./assistantStream.js";
 import { parseExpenseDraftCommand, parseWorkspaceNavigationCommand, parseOverallBudgetDraftCommand, parseExpenseEditDraftCommand, parseExpenseDeleteCommand, parseCategoryBudgetDraftCommand } from "./assistantActions.js";
 
 const money = (value) => new Intl.NumberFormat("en-IN", {
@@ -249,9 +249,9 @@ export default function ChatAssistant({ expenses, budget, supabase, authUser, on
           const answer = await streamAssistantReply({
             supabase,
             messages: [
-              ...messages.filter((item) => ["user", "assistant"].includes(item.role)).slice(-10),
-              { role: "user", text: question }
-            ].map((item) => ({ role: item.role, content: item.text })),
+              ...filterCloudHistory(messages),
+              { role: "user", content: question }
+            ],
             context: sources.map((item, index) => "[Source " + (index + 1) + ": " + item.title + " | " + item.source + "]\n" + item.excerpt).join("\n\n"),
             onToken: setStreamingText
           });
