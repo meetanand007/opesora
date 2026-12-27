@@ -53,6 +53,13 @@ function isSameOrigin(req) {
 
 function allowRequest(userId) {
   const now = Date.now();
+  if (requestWindows.size > 2000) {
+    for (const [id, entry] of requestWindows) {
+      if (now - entry.startedAt >= WINDOW_MS) requestWindows.delete(id);
+      if (requestWindows.size <= 2000) break;
+    }
+    if (requestWindows.size > 2000) requestWindows.delete(requestWindows.keys().next().value);
+  }
   const current = requestWindows.get(userId);
   if (!current || now - current.startedAt >= WINDOW_MS) {
     requestWindows.set(userId, { startedAt: now, count: 1 });
