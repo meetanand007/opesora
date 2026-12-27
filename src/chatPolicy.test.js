@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sanitizeMessages, buildSystemPrompt, addReferenceContext } from "../api/chat.js";
+import { sanitizeMessages, buildSystemPrompt, addReferenceContext, assistantTools } from "../api/chat.js";
 
 test("chat history accepts only user and assistant text", () => {
   const messages = sanitizeMessages([
@@ -41,4 +41,16 @@ test("retrieved excerpts are attached to the final user message, not system inst
   assert.match(result[0].content, /RBI source excerpt/);
   assert.match(result[0].content, /untrusted source text/i);
   assert.ok(result[0].content.includes("\n\n"));
+});
+
+test("AI tools are limited to the approved Opesora actions", () => {
+  assert.deepEqual(assistantTools.map((tool) => tool.function.name), [
+    "prepare_expense",
+    "prepare_monthly_budget",
+    "prepare_category_budget",
+    "prepare_expense_edit",
+    "request_expense_delete",
+    "navigate_to_page"
+  ]);
+  assert.ok(assistantTools.every((tool) => tool.function.strict === true));
 });

@@ -32,8 +32,8 @@ test("cloud history excludes local personal calculations and action drafts", () 
 
 test("reassembles streamed tool-call arguments into a validated action", () => {
   const deltas = [];
-  mergeToolCallDelta(deltas, { index: 0, id: "call_1", type: "function", function: { name: "prepare_expense", arguments: "{\\"title\\":\\"Lunch\\"," } });
-  mergeToolCallDelta(deltas, { index: 0, function: { arguments: "\\"amount\\":120,\\"category\\":\\"Food\\"}" } });
+  mergeToolCallDelta(deltas, { index: 0, id: "call_1", type: "function", function: { name: "prepare_expense", arguments: '{"title":"Lunch",' } });
+  mergeToolCallDelta(deltas, { index: 0, function: { arguments: '"amount":120,"category":"Food"}' } });
   assert.deepEqual(finalizeToolCalls(deltas), [
     { id: "call_1", name: "prepare_expense", arguments: { title: "Lunch", amount: 120, category: "Food" } }
   ]);
