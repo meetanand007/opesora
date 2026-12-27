@@ -92,6 +92,7 @@ test("parses bounded category budget draft commands", () => {
     category: "Travel",
     amount: "1800.50",
   });
+  assert.deepEqual(parseCategoryBudgetDraftCommand("set other budget to ₹900"), { category: "Other", amount: "900.00" });
   assert.equal(parseCategoryBudgetDraftCommand("set crypto budget to 1000"), null);
   assert.equal(parseCategoryBudgetDraftCommand("set food budget to 0"), null);
   assert.equal(parseCategoryBudgetDraftCommand("set food budget to -10"), null);

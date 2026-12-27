@@ -426,7 +426,7 @@ export default function App() {
   }
 
   function prepareCategoryBudgetDraft(draft) {
-    if (!draft || !["Food", "Travel", "Study", "Shopping"].includes(draft.category) || !Number.isFinite(Number(draft.amount)) || Number(draft.amount) <= 0) return;
+    if (!draft || !["Food", "Travel", "Study", "Shopping", "Other"].includes(draft.category) || !Number.isFinite(Number(draft.amount)) || Number(draft.amount) <= 0) return;
     setCategoryBudgetDraft(draft);
     setActiveNav("Budgets");
   }
