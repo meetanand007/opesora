@@ -25,7 +25,7 @@ test("demo user can record an expense and find it in transactions", async ({ pag
   await transactionsNavigation.click();
   await expect(page.getByRole("heading", { name: "Your transactions." })).toBeVisible();
   await expect(page.getByText("Browser test lunch")).toBeVisible();
-  await expect(page.getByText(/₹145\.50/)).toBeVisible();
+  await expect(page.getByText(/₹145[.]50/)).toBeVisible();
 });
 
 test("demo workspace remains usable at the selected viewport", async ({ page }) => {
@@ -38,4 +38,18 @@ test("demo workspace remains usable at the selected viewport", async ({ page }) 
     content: document.documentElement.scrollWidth,
   }));
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport + 2);
+});
+
+test("dashboard animations respect reduced-motion preferences", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator(".spending-insights")).toBeVisible();
+
+  const motion = await page.locator(".spending-insights").evaluate((element) => ({
+    preference: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    duration: getComputedStyle(element).animationDuration,
+  }));
+
+  expect(motion.preference).toBe(true);
+  expect(Number.parseFloat(motion.duration)).toBeLessThanOrEqual(0.001);
 });
