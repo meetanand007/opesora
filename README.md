@@ -13,6 +13,19 @@ Opesora is a student-first personal finance workspace for tracking spending, pla
 - Financial education assistant with curated Indian financial guidance and explicit expense add/edit drafts, confirmation-gated expense deletion, monthly-budget drafts, and direct navigation commands for workspace sections.
 - Browser-local demo mode when Supabase is not configured.
 
+
+## Assistant commands
+
+The assistant supports a small, explicit set of local workspace commands. Examples:
+
+- `add expense lunch for ₹150 in food`: opens a prefilled expense form; the user must save it.
+- `edit expense "Lunch at campus" to ₹150`: opens the matching expense editor; the user must save changes.
+- `delete expense "Lunch at campus"`: asks for a native confirmation before deletion; cancelling keeps the expense.
+- `set monthly budget to ₹12000`: prefills the overall monthly budget field; the user must save it.
+- `open transactions`, `show budgets`, `open group split`, or `open dashboard`: switches workspace sections.
+
+Edit and delete commands require one exact, unique transaction title. Ambiguous matches are rejected. The assistant does not execute arbitrary code or accept bulk/destructive commands.
+
 ## Run locally
 
 Requirements: Node.js 20+ and npm.
