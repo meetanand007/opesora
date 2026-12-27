@@ -43,3 +43,27 @@ export function parseOverallBudgetDraftCommand(input) {
   if (!Number.isFinite(amount) || amount <= 0 || amount > 10000000) return null;
   return amount.toFixed(2);
 }
+
+
+export function parseExpenseEditDraftCommand(input) {
+  if (typeof input !== "string") return null;
+  const match = input.trim().match(
+    /^(?:please\\s+)?(?:edit|update|change)\\s+expense\\s+["']?(.+?)["']?\\s+to\\s+₹?\\s*(\\d+(?:\\.\\d{1,2})?)\\s*[.!]?$/i
+  );
+  if (!match) return null;
+  const title = match[1].trim().replace(/^["']|["']$/g, "");
+  const amount = Number(match[2]);
+  if (!title || title.length > 80 || !Number.isFinite(amount) || amount <= 0 || amount > 10000000) return null;
+  return { title, amount: amount.toFixed(2) };
+}
+
+export function parseExpenseDeleteCommand(input) {
+  if (typeof input !== "string") return null;
+  const match = input.trim().match(
+    /^(?:please\\s+)?delete\\s+expense\\s+["']?(.+?)["']?\\s*[.!]?$/i
+  );
+  if (!match) return null;
+  const title = match[1].trim().replace(/^["']|["']$/g, "");
+  if (!title || title.length > 80) return null;
+  return { title };
+}
