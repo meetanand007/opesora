@@ -29,7 +29,7 @@ export function localKnowledgeAnswer(query) {
   if (!results.length) return { text: "I don't have a reliable offline answer for that question yet. Try asking about student budgeting, UPI safety, payment fraud, saving, borrowing, investments or failed UPI payments. For questions outside these topics, I don't want to guess.", sources: [] };
   const lead = results[0];
   return {
-    text: `Here's the relevant guidance I have available: ${lead.excerpt}\\n\\nThis is general educational information from ${lead.source}, not personalised financial advice. Check the linked official source for current details.`,
+    text: `Here's the relevant guidance I have available: ${lead.excerpt}\n\nThis is general educational information from ${lead.source}, not personalised financial advice. Check the linked official source for current details.`,
     sources: results
   };
 }
