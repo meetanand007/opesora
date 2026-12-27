@@ -20,12 +20,11 @@ export function parseExpenseDraftCommand(input) {
   };
 }
 
-
 const navigationTargets = [
-  { target: "Overview", pattern: /^(?:please\\s+)?(?:open|go to|show)\\s+(?:my\\s+)?(?:overview|dashboard)\\s*[.!]?$/i },
-  { target: "Transactions", pattern: /^(?:please\\s+)?(?:open|go to|show)\\s+(?:my\\s+)?(?:transactions|expenses)\\s*[.!]?$/i },
-  { target: "Budgets", pattern: /^(?:please\\s+)?(?:open|go to|show)\\s+(?:my\\s+)?budgets?\\s*[.!]?$/i },
-  { target: "Group split", pattern: /^(?:please\\s+)?(?:open|go to|show)\\s+(?:my\\s+)?(?:group split|groups)\\s*[.!]?$/i },
+  { target: "Overview", pattern: /^(?:please\s+)?(?:open|go to|show)\s+(?:my\s+)?(?:overview|dashboard)\s*[.!]?$/i },
+  { target: "Transactions", pattern: /^(?:please\s+)?(?:open|go to|show)\s+(?:my\s+)?(?:transactions|expenses)\s*[.!]?$/i },
+  { target: "Budgets", pattern: /^(?:please\s+)?(?:open|go to|show)\s+(?:my\s+)?budgets?\s*[.!]?$/i },
+  { target: "Group split", pattern: /^(?:please\s+)?(?:open|go to|show)\s+(?:my\s+)?(?:group split|groups)\s*[.!]?$/i },
 ];
 
 export function parseWorkspaceNavigationCommand(input) {
