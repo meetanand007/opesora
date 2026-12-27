@@ -19,3 +19,17 @@ export function parseExpenseDraftCommand(input) {
     category: category[0].toUpperCase() + category.slice(1),
   };
 }
+
+
+const navigationTargets = [
+  { target: "Overview", pattern: /^(?:please\\s+)?(?:open|go to|show)\\s+(?:my\\s+)?(?:overview|dashboard)\\s*[.!]?$/i },
+  { target: "Transactions", pattern: /^(?:please\\s+)?(?:open|go to|show)\\s+(?:my\\s+)?(?:transactions|expenses)\\s*[.!]?$/i },
+  { target: "Budgets", pattern: /^(?:please\\s+)?(?:open|go to|show)\\s+(?:my\\s+)?budgets?\\s*[.!]?$/i },
+  { target: "Group split", pattern: /^(?:please\\s+)?(?:open|go to|show)\\s+(?:my\\s+)?(?:group split|groups)\\s*[.!]?$/i },
+];
+
+export function parseWorkspaceNavigationCommand(input) {
+  if (typeof input !== "string") return null;
+  const command = input.trim();
+  return navigationTargets.find(({ pattern }) => pattern.test(command))?.target ?? null;
+}
