@@ -37,5 +37,5 @@ test("assistant expense command prepares a draft that needs user confirmation", 
   await expect(page.getByRole("button", { name: /save expense/i })).toBeVisible();
 
   await page.getByRole("button", { name: /save expense/i }).click();
-  await expect(page.getByText("lunch")).toBeVisible();
+  await expect(page.getByText("lunch", { exact: true })).toBeVisible();
 });
