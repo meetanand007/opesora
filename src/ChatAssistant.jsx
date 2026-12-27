@@ -3,6 +3,7 @@ import { ArrowUpRight, Bot, BookOpen, LoaderCircle, Send, Sparkles, Cpu } from "
 import { loadLocalAssistant } from "./localAi";
 import { getCurrentMonthExpenses } from "./finance.js";
 import { safeExternalUrl } from "./safeExternalUrl.js";
+import { parseExpenseDraftCommand } from "./assistantActions.js";
 
 const money = (value) => new Intl.NumberFormat("en-IN", {
   style: "currency", currency: "INR", maximumFractionDigits: 2
@@ -53,7 +54,7 @@ function personalContext(expenses, budget) {
   ].join("\n");
 }
 
-export default function ChatAssistant({ expenses, budget, supabase }) {
+export default function ChatAssistant({ expenses, budget, supabase, onPrepareExpense }) {
   const [messages, setMessages] = useState([{
     role: "assistant",
     text: "Hi! I'm Opesora's money guide. I can calculate summaries from your dashboard, or retrieve trusted Indian financial guidance from RBI, NPCI and SEBI."
@@ -95,6 +96,17 @@ export default function ChatAssistant({ expenses, budget, supabase }) {
     setMessages((items) => [...items, { role: "user", text: question }]);
     setBusy(true);
     try {
+      const expenseDraft = parseExpenseDraftCommand(question);
+      if (expenseDraft && typeof onPrepareExpense === "function") {
+        onPrepareExpense(expenseDraft);
+        setMessages((items) => [...items, {
+          role: "assistant",
+          text: `I've prepared this expense for your review: ${expenseDraft.title} · ₹${expenseDraft.amount} · ${expenseDraft.category}. Check the details and tap Save expense to confirm it.`,
+          kind: "action-draft"
+        }]);
+        return;
+      }
+
       const monthExpenses = getCurrentMonthExpenses(expenses);
       const personal = personalAnswer(question, monthExpenses, budget);
       let context = personal ? personalContext(monthExpenses, budget) + "\n\nCalculated answer: " + personal : "";
