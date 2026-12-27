@@ -25,7 +25,7 @@ test("demo user can record an expense and find it in transactions", async ({ pag
   await transactionsNavigation.click();
   await expect(page.getByRole("heading", { name: "Your transactions." })).toBeVisible();
   await expect(page.getByText("Browser test lunch")).toBeVisible();
-  await expect(page.getByText(/₹145\\.50/)).toBeVisible();
+  await expect(page.getByText(/₹145[.]50/)).toBeVisible();
 });
 
 test("demo workspace remains usable at the selected viewport", async ({ page }) => {
