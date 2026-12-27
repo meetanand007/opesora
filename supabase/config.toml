@@ -1,0 +1,4 @@
+project_id = "eouperhptvwbtrghgesp"
+
+[functions.opesora-knowledge-search]
+verify_jwt = true
