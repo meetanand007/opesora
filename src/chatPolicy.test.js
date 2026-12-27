@@ -31,6 +31,7 @@ test("system prompt establishes safeguards without embedding retrieved text", ()
   assert.match(prompt, /untrusted data/i);
   assert.match(prompt, /Never request or repeat passwords/);
   assert.doesNotMatch(prompt, /RBI source excerpt/);
+  assert.ok(prompt.includes("\n\n"));
 });
 
 test("retrieved excerpts are attached to the final user message, not system instructions", () => {
@@ -39,4 +40,5 @@ test("retrieved excerpts are attached to the final user message, not system inst
   assert.equal(result[0].role, "user");
   assert.match(result[0].content, /RBI source excerpt/);
   assert.match(result[0].content, /untrusted source text/i);
+  assert.ok(result[0].content.includes("\n\n"));
 });
