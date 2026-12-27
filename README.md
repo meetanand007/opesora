@@ -35,7 +35,10 @@ Never put a Supabase service-role key or other server secret in a Vite environme
 ```bash
 npm test
 npm run build
+npm run test:build
 ```
+
+The build smoke check verifies that the generated production HTML contains the Opesora app root and page metadata, and that every referenced JavaScript and stylesheet asset exists and is non-empty. CI runs this check after the production build.
 
 ## Data and safety boundaries
 
@@ -53,3 +56,4 @@ npm run build
 - `src/finance.test.js`: unit tests for finance calculations.
 - `src/ChatAssistant.jsx` and `src/localAi.js`: assistant interface and optional local model workflow.
 - `src/supabaseClient.js`: browser Supabase client configuration.
+- `scripts/verify-build.mjs`: dependency-free production artifact smoke check.
