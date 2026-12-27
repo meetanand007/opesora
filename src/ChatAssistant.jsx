@@ -4,6 +4,7 @@ import { loadLocalAssistant } from "./localAi";
 import { getCurrentMonthExpenses } from "./finance.js";
 import { safeExternalUrl } from "./safeExternalUrl.js";
 import { buildKnowledgeFallback } from "./assistantResponses.js";
+import { localKnowledgeAnswer } from "./localKnowledge.js";
 import { parseExpenseDraftCommand, parseWorkspaceNavigationCommand, parseOverallBudgetDraftCommand, parseExpenseEditDraftCommand, parseExpenseDeleteCommand, parseCategoryBudgetDraftCommand } from "./assistantActions.js";
 
 const money = (value) => new Intl.NumberFormat("en-IN", {
@@ -173,22 +174,39 @@ export default function ChatAssistant({ expenses, budget, supabase, onPrepareExp
       const personal = personalAnswer(question, monthExpenses, budget);
       let context = personal ? personalContext(monthExpenses, budget) + "\n\nCalculated answer: " + personal : "";
       let sources = [];
+      let offlineAnswer = null;
+      let retrievalNotice = "";
       if (!personal) {
-        if (!supabase) throw new Error("Sign in to search Opesora's trusted financial knowledge. Personal dashboard calculations remain available in demo mode.");
-        const { data, error: invokeError } = await supabase.functions.invoke("opesora-knowledge-search", {
-          body: { query: question, match_count: 4 }
-        });
-        if (invokeError) throw invokeError;
-        if (data?.error) throw new Error(data.error);
-        const results = (data?.results || []).slice(0, 3);
-        sources = results.map((item) => ({
-          title: item.title,
-          excerpt: item.content,
-          source: item.source_name,
-          url: safeExternalUrl(item.source_url)
-        }));
-        context = results.map((item, index) => `[Source ${index + 1}: ${item.title} | ${item.source_name}]\n${item.content}`).join("\n\n");
-        if (!results.length) context = "No matching document was found in the current India-focused financial knowledge library. Do not invent a source or claim that the answer is RBI/NPCI/SEBI guidance.";
+        offlineAnswer = localKnowledgeAnswer(question);
+        sources = offlineAnswer.sources;
+        context = sources.map((item, index) => `[Offline source ${index + 1}: ${item.title} | ${item.source}]\n${item.excerpt}`).join("\n\n");
+        if (!context) context = "No verified local reference matches this question. Do not invent facts, policies, or sources.";
+
+        if (supabase) {
+          try {
+            const { data, error: invokeError } = await supabase.functions.invoke("opesora-knowledge-search", {
+              body: { query: question, match_count: 4 }
+            });
+            if (invokeError) throw invokeError;
+            if (data?.error) throw new Error(data.error);
+            const results = (data?.results || []).slice(0, 3);
+            if (results.length) {
+              sources = results.map((item) => ({
+                title: item.title,
+                excerpt: item.content,
+                source: item.source_name,
+                url: safeExternalUrl(item.source_url)
+              }));
+              context = results.map((item, index) => `[Source ${index + 1}: ${item.title} | ${item.source_name}]\n${item.content}`).join("\n\n");
+            } else {
+              retrievalNotice = "The online knowledge search returned no matches; I used the offline reference library where possible.";
+            }
+          } catch (retrievalError) {
+            retrievalNotice = "Online knowledge search is unavailable. I used the offline reference library where possible.";
+          }
+        } else {
+          retrievalNotice = "You're in demo mode. Answers use the offline reference library; sign in for cloud knowledge search.";
+        }
       }
 
       if (modelRef.current) {
@@ -215,11 +233,12 @@ export default function ChatAssistant({ expenses, budget, supabase, onPrepareExp
       } else {
         setMessages((items) => [...items, {
           role: "assistant",
-          text: buildKnowledgeFallback(sources),
+          text: sources.length ? buildKnowledgeFallback(sources) : offlineAnswer?.text || buildKnowledgeFallback(sources),
           kind: "knowledge",
           sources
         }]);
       }
+      if (retrievalNotice) setError(retrievalNotice);
     } catch (e) {
       setError(e.message || "I couldn't complete that request. Please try again.");
     } finally {
