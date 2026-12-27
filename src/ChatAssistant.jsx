@@ -3,6 +3,7 @@ import { ArrowUpRight, Bot, BookOpen, LoaderCircle, Send, Sparkles, Cpu } from "
 import { loadLocalAssistant } from "./localAi";
 import { getCurrentMonthExpenses } from "./finance.js";
 import { safeExternalUrl } from "./safeExternalUrl.js";
+import { buildKnowledgeFallback } from "./assistantResponses.js";
 import { parseExpenseDraftCommand, parseWorkspaceNavigationCommand, parseOverallBudgetDraftCommand, parseExpenseEditDraftCommand, parseExpenseDeleteCommand, parseCategoryBudgetDraftCommand } from "./assistantActions.js";
 
 const money = (value) => new Intl.NumberFormat("en-IN", {
@@ -191,31 +192,30 @@ export default function ChatAssistant({ expenses, budget, supabase, onPrepareExp
       }
 
       if (modelRef.current) {
-        const answer = await modelRef.current.generate({ question, context });
-        setMessages((items) => [...items, {
-          role: "assistant",
-          text: answer,
-          kind: "generated",
-          sources
-        }]);
+        try {
+          const answer = await modelRef.current.generate({ question, context });
+          setMessages((items) => [...items, {
+            role: "assistant",
+            text: answer,
+            kind: "generated",
+            sources
+          }]);
+        } catch (modelError) {
+          const fallback = personal || buildKnowledgeFallback(sources);
+          setMessages((items) => [...items, {
+            role: "assistant",
+            text: fallback,
+            kind: "knowledge",
+            sources
+          }]);
+          setError("On-device AI couldn't generate a reply, so I showed the available verified information instead. " + (modelError.message || ""));
+        }
       } else if (personal) {
         setMessages((items) => [...items, { role: "assistant", text: personal, kind: "personal" }]);
-      } else if (!sources.length) {
-        setMessages((items) => [...items, {
-          role: "assistant",
-          text: "I couldn't find a close match in the current India-focused knowledge library. Try asking about budgeting, UPI safety, payment fraud, saving, borrowing or investment risks.",
-          kind: "knowledge"
-        }]);
       } else {
-        const lead = sources[0];
-        const passage = String(lead?.excerpt || "").trim();
-        const concise = passage.length > 620 ? passage.slice(0, 617).replace(/\s+\S*$/, "") + "…" : passage;
-        const answer = lead && concise
-          ? `Here's the relevant guidance I found: ${concise}\n\nThis is a summary of the linked ${lead.source || "reference"} material, not personalised financial advice. You can enable on-device AI below for a more conversational response.`
-          : "I couldn't find a close match in the current India-focused knowledge library. Try asking about budgeting, UPI safety, payment fraud, saving, borrowing or investment risks.";
         setMessages((items) => [...items, {
           role: "assistant",
-          text: answer,
+          text: buildKnowledgeFallback(sources),
           kind: "knowledge",
           sources
         }]);
