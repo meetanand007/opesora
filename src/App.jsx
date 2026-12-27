@@ -619,32 +619,13 @@ export default function App() {
 
         {activeNav === "Overview" && <button
           type="button"
+          className="assistant-fab"
           onClick={() => setActiveNav("AI assistant")}
           aria-label="Open Opesora AI assistant"
           title="Chat with Opesora"
-          style={{
-            position: "fixed", right: "28px", bottom: "28px", zIndex: 10,
-            display: "flex", alignItems: "center", gap: "10px",
-            padding: "10px 16px 10px 10px", borderRadius: "999px",
-            border: "1px solid #806b3f",
-            background: "linear-gradient(135deg, #e6ca86, #c9a85d)",
-            color: "#211d12", boxShadow: "0 8px 28px #0008",
-            fontSize: "12px", fontWeight: 800, letterSpacing: ".1px",
-            cursor: "pointer"
-          }}
         >
-          <span style={{
-            position: "relative", width: "35px", height: "35px",
-            display: "grid", placeItems: "center", borderRadius: "50%",
-            background: "#27251d", color: "#f2d99d"
-          }}>
-            <Bot size={19}/>
-            <span aria-hidden="true" style={{
-              position: "absolute", right: "-2px", top: "-4px",
-              color: "#fff4ce", fontSize: "13px"
-            }}>✦</span>
-          </span>
-          Ask Opesora
+          <span className="assistant-fab-icon"><Bot size={19}/><span aria-hidden="true">✦</span></span>
+          <span className="assistant-fab-label">Ask Opesora</span>
         </button>}
         <footer className="footer"><span>© 2026 Opesora</span><span>Built for student life in India <span className="footer-star">✳</span></span></footer>
       </main>
