@@ -39,3 +39,17 @@ test("demo workspace remains usable at the selected viewport", async ({ page }) 
   }));
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport + 2);
 });
+
+test("dashboard animations respect reduced-motion preferences", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("button", { name: /skip intro/i }).click();
+
+  const motion = await page.locator(".spending-insights").evaluate((element) => ({
+    preference: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    duration: getComputedStyle(element).animationDuration,
+  }));
+
+  expect(motion.preference).toBe(true);
+  expect(Number.parseFloat(motion.duration)).toBeLessThanOrEqual(0.001);
+});
