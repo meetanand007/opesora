@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseExpenseDraftCommand, parseWorkspaceNavigationCommand, parseOverallBudgetDraftCommand, parseExpenseEditDraftCommand, parseExpenseDeleteCommand } from "./assistantActions.js";
+import { parseExpenseDraftCommand, parseWorkspaceNavigationCommand, parseOverallBudgetDraftCommand, parseExpenseEditDraftCommand, parseExpenseDeleteCommand, parseCategoryBudgetDraftCommand } from "./assistantActions.js";
 
 test("parses explicit expense draft commands", () => {
   assert.deepEqual(parseExpenseDraftCommand("Add expense lunch for ₹150 in food"), {
@@ -80,4 +80,20 @@ test("parses explicit expense deletion requests only", () => {
   assert.equal(parseExpenseDeleteCommand("delete all expenses"), null);
   assert.equal(parseExpenseDeleteCommand("remove my account"), null);
   assert.equal(parseExpenseDeleteCommand(null), null);
+});
+
+
+test("parses bounded category budget draft commands", () => {
+  assert.deepEqual(parseCategoryBudgetDraftCommand("set food budget to ₹2500"), {
+    category: "Food",
+    amount: "2500.00",
+  });
+  assert.deepEqual(parseCategoryBudgetDraftCommand("update my travel budget to 1800.50"), {
+    category: "Travel",
+    amount: "1800.50",
+  });
+  assert.equal(parseCategoryBudgetDraftCommand("set crypto budget to 1000"), null);
+  assert.equal(parseCategoryBudgetDraftCommand("set food budget to 0"), null);
+  assert.equal(parseCategoryBudgetDraftCommand("set food budget to -10"), null);
+  assert.equal(parseCategoryBudgetDraftCommand("change my overall monthly budget to 12000"), null);
 });
