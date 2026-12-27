@@ -14,13 +14,21 @@ This checklist separates automated verification from checks that require a real 
 - [x] Playwright HTML report and failure traces uploaded as CI artifacts.
 - [x] Reduced-motion preference regression test.
 
-## Production deployment (verified 2026-12-27)
+## Production deployment
 
-- [x] Production deployment is READY at `https://opesora.vercel.app`.
-- [x] Deployed Git commit: `700d0ade6444bbed6992c01aee7d3fcbfbb84a0c`.
-- [x] Vercel deployment: `dpl_JB493rcBvEgjTysT561DjzoRjCj9`.
-- [x] Public homepage returned HTTP 200 and served the new build assets.
-- [x] No Vercel runtime errors were found in the last 24 hours.
+- [x] Production deployment is READY at `https://opesora.vercel.app` (last verified 2026-12-27).
+- [x] Production commit: `700d0ade6444bbed6992c01aee7d3fcbfbb84a0c`.
+- [x] Production deployment: `dpl_JB493rcBvEgjTysT561DjzoRjCj9`.
+
+## PR #77 preview (verified 2026-12-28)
+
+- [x] Latest assistant branch commit `b9ea2959cc31d4ce65e0ee59cac05b0c6f006227` has a READY preview.
+- [x] Preview URL: `https://opesora-8r5o47giw-meetananr-6641.vercel.app`.
+- [x] Preview homepage returned HTTP 200.
+- [x] `GET /api/chat` returned HTTP 405 with `Allow: POST`, confirming the deployed route rejects unsupported methods.
+- [x] GitHub Actions unit tests, dependency audit, production build, desktop/mobile browser tests, and CodeQL passed for this commit.
+- [ ] Resolve the stale failed Vercel deployment status still reported by GitHub alongside the successful check.
+- [ ] Test the chat API using a real signed-in Supabase session and confirm a streamed model response.
 
 ## Manual authenticated verification still required
 
@@ -31,16 +39,17 @@ The Playwright suite deliberately uses the isolated local demo workspace. It doe
 - [ ] Change the overall and category budgets; verify they persist after reload.
 - [ ] Create a Group Split group and bill; verify shares and settlements persist after reload.
 - [ ] Switch between two test accounts and verify each sees only their own expenses, budgets, groups, and assistant history.
-- [ ] Ask the assistant an India-focused financial question while signed in; verify the first query seeds the curated knowledge base and that the response includes retrieved source references.
-- [ ] Verify the RAG table contains published, embedded knowledge documents after that first query.
+- [ ] Open the PR #77 preview, sign in, and ask: “What should I know about UPI collect requests?” Confirm the answer streams and shows retrieved source references.
+- [ ] Confirm the assistant's expense/budget commands only open drafts, and that deletion still requires explicit confirmation.
 - [ ] Perform a keyboard-only and screen-reader spot check; verify reduced-motion behavior on a phone.
 
-## Known release gates
+## Backend and known release gates
 
-- **RAG first-use test:** the `financial_knowledge` table contained zero rows at the last read-only check (2026-12-27). The authenticated Edge Function seeds eight curated India-focused documents on first search. This cannot be marked complete until a signed-in user performs that query and retrieval is verified. The function currently reports `answer_generation: not_configured`; it returns retrieved source material but does not itself synthesize a final natural-language answer.
-- **Authentication security:** Supabase Security Advisor reports leaked-password protection disabled. The dashboard confirmed this HaveIBeenPwned.org check is available only on Supabase Pro and above, so it cannot be enabled on the current Free plan without a paid upgrade. No upgrade is recommended or authorized; keep the existing password-strength rules and treat this as a documented plan limitation.
-- **Bank sync:** automatic Account Aggregator integration is not implemented. The current no-cost alternative is local CSV statement import with debit-only preview, duplicate detection, and explicit confirmation. No bank credentials, UPI PINs, or OTPs are collected.
+- **RAG corpus:** the latest read-only Supabase check (2026-12-28) found 8 financial-knowledge documents, all 8 embedded and published/searchable. The Edge Function is active (version 2) with JWT verification enabled. The corpus being present does not by itself prove the signed-in chat client retrieves and displays sources correctly; that end-to-end test remains open.
+- **Answer generation:** the knowledge-search Edge Function retrieves source material; it does not independently synthesize a final natural-language answer. PR #77 adds the separate conversational model call, which still needs a real signed-in test.
+- **Authentication security:** leaked-password protection is disabled. The dashboard confirmed the HaveIBeenPwned.org check is available only on Supabase Pro and above. No paid upgrade is authorized; retain the existing password-strength rules and document this plan limitation.
+- **Bank sync:** automatic Account Aggregator integration is not implemented. The no-cost alternative is local CSV statement import with debit-only preview, duplicate detection, and explicit confirmation. No bank credentials, UPI PINs, or OTPs are collected.
 - **Database migrations:** historical SQL migration files are not available in the repository. `schema-snapshot.md` documents catalog metadata but is not a deployable migration. Recover and review exact migration SQL before automating database deployment.
 - **Paid services:** no paid banking provider, model API, hosting upgrade, or database change is authorized by this checklist.
 
-Do not mark the product fully released until the authenticated checks, RAG first-use test, and remaining security/accessibility checks are verified. The web application is deployed, but deployment alone does not mean every release gate is complete.
+Do not mark the product fully released until the authenticated checks, account-isolation checks, and remaining accessibility/security checks are verified. A successful preview deployment does not mean every release gate is complete.
