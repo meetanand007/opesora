@@ -43,18 +43,13 @@ test("demo workspace remains usable at the selected viewport", async ({ page }) 
 test("dashboard animations respect reduced-motion preferences", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await page.getByRole("button", { name: /skip intro/i }).click();
+  await expect(page.locator(".spending-insights")).toBeVisible();
 
-  const motion = await page.evaluate(() => {
-    const card = document.querySelector(".spending-insights");
-    return {
-      exists: Boolean(card),
-      preference: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-      duration: card ? getComputedStyle(card).animationDuration : null,
-    };
-  });
+  const motion = await page.locator(".spending-insights").evaluate((element) => ({
+    preference: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    duration: getComputedStyle(element).animationDuration,
+  }));
 
-  expect(motion.exists).toBe(true);
   expect(motion.preference).toBe(true);
   expect(Number.parseFloat(motion.duration)).toBeLessThanOrEqual(0.001);
 });
