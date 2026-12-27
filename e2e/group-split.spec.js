@@ -33,7 +33,8 @@ test("demo user can create a group, split a bill, and record a settlement", asyn
   await page.getByRole("button", { name: "Save shared bill" }).click();
 
   await expect(page.getByText("Dinner", { exact: true })).toBeVisible();
-  await expect(page.getByText("₹1,200.00")).toBeVisible();
+  // The total is shown in both the summary card and the shared-bill row.
+  await expect(page.getByText("₹1,200.00").first()).toBeVisible();
   await expect(page.getByText(/Gets back ₹800.00/)).toBeVisible();
   await expect(page.getByText(/Owes ₹400.00/).first()).toBeVisible();
 
