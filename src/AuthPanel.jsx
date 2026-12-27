@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowUpRight, X } from "lucide-react";
 import { supabase, supabaseReady } from "./supabaseClient";
+import { getPasswordPolicyError } from "./passwordPolicy.js";
 
 function getAuthRedirectUrl() {
   if (typeof window === "undefined") return "https://opesora.vercel.app";
@@ -33,6 +34,11 @@ export default function AuthPanel({ onClose, initialMode = "signin" }) {
       }
 
       if (mode === "recovery") {
+        const passwordError = getPasswordPolicyError(password);
+        if (passwordError) {
+          setMessage(passwordError);
+          return;
+        }
         if (password !== confirmPassword) {
           setMessage("The passwords do not match. Please try again.");
           return;
@@ -47,6 +53,11 @@ export default function AuthPanel({ onClose, initialMode = "signin" }) {
       }
 
       if (mode === "signup") {
+        const passwordError = getPasswordPolicyError(password);
+        if (passwordError) {
+          setMessage(passwordError);
+          return;
+        }
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
@@ -82,10 +93,12 @@ export default function AuthPanel({ onClose, initialMode = "signin" }) {
           {mode === "forgot"
             ? "Enter the email address linked to your Opesora account. We'll send a secure reset link if an account matches."
             : isRecovery
-              ? "Choose a new password for your Opesora account. Use at least 6 characters."
+              ? "Choose a strong password with at least 8 characters, including uppercase, lowercase, a number and a symbol."
               : isSuccess
                 ? "Your account is secure with its new password."
-                : "Sign in to save your expenses securely to your own Opesora account and access them across devices."}
+                : mode === "signup"
+                  ? "Create your account with a strong password: at least 8 characters, including uppercase, lowercase, a number and a symbol."
+                  : "Sign in to save your expenses securely to your own Opesora account and access them across devices."}
         </p>
         {isSuccess ? (
           <>
@@ -98,10 +111,10 @@ export default function AuthPanel({ onClose, initialMode = "signin" }) {
               <label>Email address<input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com"/></label>
             )}
             {mode !== "forgot" && (
-              <label>{isRecovery ? "New password" : "Password"}<input type="password" autoComplete={isRecovery ? "new-password" : mode === "signin" ? "current-password" : "new-password"} minLength="6" required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 6 characters"/></label>
+              <label>{isRecovery ? "New password" : "Password"}<input type="password" autoComplete={isRecovery ? "new-password" : mode === "signin" ? "current-password" : "new-password"} minLength={mode === "signin" ? 6 : 8} required value={password} onChange={(event) => setPassword(event.target.value)} placeholder={mode === "signin" ? "Your password" : "8+ characters with a number and symbol"}/></label>
             )}
             {isRecovery && (
-              <label>Confirm new password<input type="password" autoComplete="new-password" minLength="6" required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Enter the new password again"/></label>
+              <label>Confirm new password<input type="password" autoComplete="new-password" minLength="8" required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Enter the new password again"/></label>
             )}
             {message && <p className="auth-message" role="status">{message}</p>}
             <button className="primary-button full-button" disabled={busy}>
