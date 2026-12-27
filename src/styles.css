@@ -178,3 +178,14 @@
 .insights-empty{font-size:10px;color:#92958c;padding:8px 0}
 .insights-footnote{font-size:9px;line-height:1.5;color:#777c72;margin:11px 2px 0}
 @media(max-width:640px){.spending-insights{padding:17px}.insights-heading{align-items:flex-start;flex-direction:column}.insights-metrics{grid-template-columns:1fr 1fr}.insight-metric:last-child{grid-column:span 2}.insights-category-heading{align-items:flex-start;flex-direction:column;gap:5px}}
+
+
+/* Compact bottom navigation keeps every workspace section reachable on phones. */
+.mobile-bottom-nav{display:none}
+@media(max-width:640px){
+  .main-content{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+  .mobile-bottom-nav{position:fixed;z-index:15;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:8px 6px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#151714f5;backdrop-filter:blur(14px)}
+  .mobile-nav-item{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;border-radius:8px;background:transparent;color:#999c91;padding:6px 2px;font-size:9px;white-space:nowrap}
+  .mobile-nav-item.active{color:var(--gold2);background:#29271f}
+  .mobile-nav-item:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+}
