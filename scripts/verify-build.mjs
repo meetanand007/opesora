@@ -20,11 +20,11 @@ assert.ok(assetPaths.some((asset) => asset.endsWith(".js")), "A bundled JavaScri
 assert.ok(assetPaths.some((asset) => asset.endsWith(".css")), "A bundled stylesheet must be referenced.");
 
 for (const assetPath of assetPaths) {
-  const resolvedPath = path.resolve(distDirectory, \`.\${assetPath}\`);
-  assert.ok(resolvedPath.startsWith(\`\${distDirectory}\${path.sep}\`), \`Asset path must stay inside dist: \${assetPath}\`);
+  const resolvedPath = path.resolve(distDirectory, "." + assetPath);
+  assert.ok(resolvedPath.startsWith(distDirectory + path.sep), "Asset path must stay inside dist: " + assetPath);
   await access(resolvedPath);
   const details = await stat(resolvedPath);
-  assert.ok(details.isFile() && details.size > 0, \`Built asset must be a non-empty file: \${assetPath}\`);
+  assert.ok(details.isFile() && details.size > 0, "Built asset must be a non-empty file: " + assetPath);
 }
 
-console.log(\`Build smoke check passed: index.html and \${assetPaths.length} referenced assets are present.\`);
+console.log("Build smoke check passed: index.html and " + assetPaths.length + " referenced assets are present.");
