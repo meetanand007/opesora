@@ -34,6 +34,8 @@ The signed-in assistant can use a streaming conversational model through the Ver
 
 Enable OpenID Connect token generation for the Opesora Vercel project (Project Settings → Security → OIDC Tokens). The Vercel Function reads the short-lived `x-vercel-oidc-token` header per request, so no AI provider key is placed in browser code. For local Vercel development, use `vercel env pull` and keep the generated environment file out of version control. An `AI_GATEWAY_API_KEY` can be supplied as a server-only alternative when running outside Vercel.
 
+Conversation history is saved locally in the current browser, separated by signed-in user, and can be cleared with New chat. It is not stored in a new cloud table.
+
 The cloud model receives the conversation history and retrieved public financial-education excerpts. Expense rows, bank statements, balances, and dashboard totals are not sent to the model; deterministic personal calculations continue to run locally. The optional on-device model and curated offline guidance remain available when cloud AI is unavailable. Free-model availability and rate limits are controlled by Vercel AI Gateway; do not switch to a paid model or purchase credits without reviewing the cost first.
 
 ## Run locally
