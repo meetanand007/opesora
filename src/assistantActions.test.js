@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseExpenseDraftCommand, parseWorkspaceNavigationCommand } from "./assistantActions.js";
+import { parseExpenseDraftCommand, parseWorkspaceNavigationCommand, parseOverallBudgetDraftCommand } from "./assistantActions.js";
 
 test("parses explicit expense draft commands", () => {
   assert.deepEqual(parseExpenseDraftCommand("Add expense lunch for ₹150 in food"), {
@@ -45,4 +45,15 @@ test("parses only explicit workspace navigation commands", () => {
   assert.equal(parseWorkspaceNavigationCommand("delete all my expenses"), null);
   assert.equal(parseWorkspaceNavigationCommand("change my budget"), null);
   assert.equal(parseWorkspaceNavigationCommand(null), null);
+});
+
+
+test("parses only valid explicit overall budget draft commands", () => {
+  assert.equal(parseOverallBudgetDraftCommand("set monthly budget to ₹12000"), "12000.00");
+  assert.equal(parseOverallBudgetDraftCommand("change my overall monthly budget to 9500.50"), "9500.50");
+  assert.equal(parseOverallBudgetDraftCommand("update monthly budget to 0"), null);
+  assert.equal(parseOverallBudgetDraftCommand("set monthly budget to -100"), null);
+  assert.equal(parseOverallBudgetDraftCommand("set monthly budget to 10000001"), null);
+  assert.equal(parseOverallBudgetDraftCommand("set food budget to 1000"), null);
+  assert.equal(parseOverallBudgetDraftCommand("what is my monthly budget"), null);
 });

@@ -9,7 +9,7 @@ Opesora is a student-first personal finance workspace for tracking spending, pla
 - Monthly and category budgets.
 - Group expense splitting with paise-aware equal shares, net balances across multiple payers, and recorded settlements.
 - Optional Supabase authentication and owner-scoped cloud storage.
-- Financial education assistant with curated Indian financial guidance and explicit expense-draft commands that open the existing review form, plus direct navigation commands for workspace sections.
+- Financial education assistant with curated Indian financial guidance and explicit expense and monthly-budget draft commands that open existing review controls for user confirmation, plus direct navigation commands for workspace sections.
 - Browser-local demo mode when Supabase is not configured.
 
 ## Run locally
@@ -57,7 +57,7 @@ The build smoke check verifies the generated production HTML and referenced asse
 - `src/finance.js`: date, equal-split, and net-balance calculations.
 - `src/finance.test.js`: unit tests for finance calculations.
 - `src/ChatAssistant.jsx` and `src/localAi.js`: assistant interface and optional local model workflow.
-- `src/assistantActions.js`: conservative parser for assistant expense drafts; every draft requires user review and confirmation in the expense form; workspace navigation accepts only explicit supported commands.
+- `src/assistantActions.js`: conservative parser for assistant expense drafts; expense drafts require confirmation in the expense form; overall-budget drafts prefill the existing budget field and require the user to save; workspace navigation accepts only explicit supported commands.
 - `src/supabaseClient.js`: browser Supabase client configuration.
 - `supabase/functions/opesora-knowledge-search/index.ts`: version-controlled India-focused RAG Edge Function.
 - `supabase/README.md`: backend setup, secret boundaries, deployment commands and current migration-history limitations.

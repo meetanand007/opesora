@@ -32,3 +32,14 @@ export function parseWorkspaceNavigationCommand(input) {
   const command = input.trim();
   return navigationTargets.find(({ pattern }) => pattern.test(command))?.target ?? null;
 }
+
+export function parseOverallBudgetDraftCommand(input) {
+  if (typeof input !== "string") return null;
+  const match = input.trim().match(
+    /^(?:please\s+)?(?:set|change|update)\s+(?:my\s+)?(?:overall\s+)?monthly\s+budget\s+to\s+₹?\s*(\d+(?:\.\d{1,2})?)\s*[.!]?$/i
+  );
+  if (!match) return null;
+  const amount = Number(match[1]);
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 10000000) return null;
+  return amount.toFixed(2);
+}
