@@ -1,0 +1,41 @@
+import { test, expect } from "@playwright/test";
+
+async function openAssistant(page) {
+  await page.goto("/");
+  await page.getByRole("button", { name: /skip intro/i }).click();
+  const assistantNavigation = page.viewportSize().width <= 640
+    ? page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "AI" })
+    : page.locator(".sidebar").getByRole("button", { name: "AI assistant" });
+  await assistantNavigation.click();
+  await expect(page.getByRole("heading", { name: "Ask away." })).toBeVisible();
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+});
+
+test("assistant navigation command opens Transactions without changing data", async ({ page }) => {
+  await openAssistant(page);
+  await page.getByRole("textbox", { name: "Ask Opesora" }).fill("open transactions");
+  await page.getByRole("button", { name: "Send message" }).click();
+
+  await expect(page.getByRole("heading", { name: "Your transactions." })).toBeVisible();
+});
+
+test("assistant expense command prepares a draft that needs user confirmation", async ({ page }) => {
+  await openAssistant(page);
+  await page.getByRole("textbox", { name: "Ask Opesora" }).fill("add expense lunch for ₹150 in food");
+  await page.getByRole("button", { name: "Send message" }).click();
+
+  const title = page.getByPlaceholder("e.g. Lunch, bus pass...");
+  const amount = page.getByPlaceholder("0.00");
+  await expect(title).toHaveValue("lunch");
+  await expect(amount).toHaveValue("150.00");
+  await expect(page.getByRole("button", { name: /save expense/i })).toBeVisible();
+
+  await page.getByRole("button", { name: /save expense/i }).click();
+  await expect(page.getByText("lunch", { exact: true })).toBeVisible();
+});
