@@ -10,9 +10,8 @@ Opesora is a student-first personal finance workspace for tracking spending, pla
 - Monthly and category budgets.
 - Group expense splitting with paise-aware equal shares, net balances across multiple payers, and recorded settlements.
 - Optional Supabase authentication and owner-scoped cloud storage.
-- Financial education assistant with curated Indian financial guidance and explicit expense add/edit drafts, confirmation-gated expense deletion, monthly-budget drafts, and direct navigation commands for workspace sections.
+- Financial education assistant with curated Indian financial guidance and explicit expense add/edit drafts, confirmation-gated expense deletion, monthly and category budget drafts, and direct navigation commands for workspace sections.
 - Browser-local demo mode when Supabase is not configured.
-
 
 ## Assistant commands
 
@@ -34,7 +33,7 @@ See [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md) for the automated c
 Requirements: Node.js 20+ and npm.
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -50,6 +49,7 @@ Never put a Supabase service-role key or other server secret in a Vite environme
 ## Checks
 
 ```bash
+npm ci
 npm test
 npm run build
 npm run test:build
@@ -57,7 +57,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The build smoke check verifies the generated production HTML and referenced assets. Playwright runs desktop Chromium and Pixel 7-sized Chromium smoke tests against the local demo workspace, covering expense entry, transaction visibility, mobile navigation, assistant navigation commands, confirmed expense drafts and horizontal overflow. The browser tests do not require a Supabase account and do not test authenticated cloud writes. CI also publishes its generated npm dependency lockfile as a short-lived artifact for review.
+The build smoke check verifies the generated production HTML and referenced assets. Playwright runs desktop Chromium and Pixel 7-sized Chromium smoke tests against the local demo workspace, covering expense entry, transaction visibility, mobile navigation, assistant commands, CSV import, Group Split, and horizontal overflow. The browser tests do not require a Supabase account and do not test authenticated cloud writes. CI installs dependencies with `npm ci` from the committed `package-lock.json`; it does not generate or publish a replacement lockfile.
 
 ## Data and safety boundaries
 
@@ -76,9 +76,9 @@ The build smoke check verifies the generated production HTML and referenced asse
 - `src/csvImport.js`: local CSV statement parser that excludes credits and validates imported debit rows.
 - `src/finance.test.js`: unit tests for finance calculations.
 - `src/ChatAssistant.jsx` and `src/localAi.js`: assistant interface and optional local model workflow.
-- `src/assistantActions.js`: conservative parser for assistant expense drafts; expense add/edit drafts require confirmation in the expense form; expense deletion requires the browser's explicit confirmation dialog; overall-budget drafts prefill the existing budget field and require the user to save; workspace navigation accepts only explicit supported commands.
+- `src/assistantActions.js`: conservative parser for assistant expense and budget drafts, confirmation-gated deletion, and explicit workspace navigation commands.
 - `src/supabaseClient.js`: browser Supabase client configuration.
 - `supabase/functions/opesora-knowledge-search/index.ts`: version-controlled India-focused RAG Edge Function.
 - `supabase/README.md`: backend setup, secret boundaries, deployment commands and current migration-history limitations.
 - `scripts/verify-build.mjs`: dependency-free production artifact smoke check.
-- `e2e/demo-workflows.spec.js` and `e2e/assistant-commands.spec.js`: desktop and mobile demo-mode browser tests, including assistant command workflows.
+- `e2e/`: desktop and mobile demo-mode Playwright browser tests.
