@@ -306,6 +306,104 @@ export default function App() {
     }
   }
 
+  async function handleStatementFileChange(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    try {
+      if (file.size > 2 * 1024 * 1024) throw new Error("CSV files must be smaller than 2 MB.");
+      const parsed = parseBankStatementCsv(await file.text());
+      const keyFor = (item) => [item.expenseDate || item.expense_date, item.title.trim().toLowerCase(), Number(item.amount).toFixed(2)].join("|");
+      const seen = new Set(expenses.map(keyFor));
+      const transactions = [];
+      let duplicates = 0;
+      for (const item of parsed.transactions) {
+        const key = keyFor(item);
+        if (seen.has(key)) {
+          duplicates += 1;
+          continue;
+        }
+        seen.add(key);
+        transactions.push(item);
+      }
+      setStatementPreview({ filename: file.name, transactions, duplicates, skipped: parsed.skipped });
+      setStatementError("");
+    } catch (error) {
+      setStatementPreview(null);
+      setStatementError(error.message || "This statement could not be read.");
+    }
+  }
+
+  async function confirmStatementImport() {
+    if (!statementPreview?.transactions?.length || statementBusy) return;
+    setStatementBusy(true);
+    setStatementError("");
+
+    const today = localDateKey(new Date());
+    const yesterdayDate = new Date();
+    yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+    const yesterday = localDateKey(yesterdayDate);
+    const iconFor = (category) => category === "Food" ? "🍜" : category === "Travel" ? "🚌" : category === "Study" ? "📖" : "🛍️";
+    const dateLabel = (date) => date === today ? "Today" : date === yesterday ? "Yesterday" : new Date(date + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+    const records = statementPreview.transactions.map((item) => ({
+      title: item.title,
+      category: item.category,
+      amount: Number(item.amount),
+      expenseDate: item.expenseDate,
+      date: dateLabel(item.expenseDate),
+      icon: iconFor(item.category),
+    }));
+
+    try {
+      if (authUser && supabase) {
+        const payload = records.map((item) => ({
+          user_id: authUser.id,
+          amount: item.amount,
+          category: item.category,
+          note: item.title,
+          payment_method: "other",
+          expense_date: item.expenseDate,
+        }));
+        const { data, error } = await supabase.from("expenses").insert(payload).select("id,amount,category,note,expense_date");
+        if (!isCurrentAccount(authUser.id)) return;
+        if (error || !Array.isArray(data) || data.length !== payload.length || data.some((row) => !row.id)) {
+          setCloudStatus("IMPORT FAILED");
+          setStatementError("We couldn't verify every imported transaction. Your current transaction list was left unchanged; please retry.");
+          return;
+        }
+        const imported = data.map((row, index) => ({
+          ...records[index],
+          id: row.id,
+          title: row.note,
+          amount: Number(row.amount),
+          category: row.category,
+          expenseDate: row.expense_date,
+        }));
+        setExpenses((items) => [...imported, ...items]);
+        setCloudStatus("CLOUD SYNC");
+        setCloudError("");
+      } else {
+        const nextExpenses = [
+          ...records.map((item, index) => ({ ...item, id: Date.now() + index })),
+          ...expenses,
+        ];
+        if (!persistLocalExpenses(nextExpenses)) {
+          setCloudStatus("LOCAL SAVE ISSUE");
+          setStatementError("Your browser couldn't save this import. Your previous transactions were kept; free up browser storage and retry.");
+          return;
+        }
+        setExpenses(nextExpenses);
+      }
+      setStatementPreview(null);
+    } catch {
+      if (authUser && !isCurrentAccount(authUser.id)) return;
+      setStatementError("The statement import failed. Your displayed transactions are unchanged; please retry.");
+    } finally {
+      setStatementBusy(false);
+    }
+  }
+
   function openNewExpense() {
     setEditingExpenseId(null);
     setForm({ title: "", category: "Food", amount: "" });
