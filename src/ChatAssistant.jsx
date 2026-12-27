@@ -103,7 +103,9 @@ export default function ChatAssistant({ expenses, budget, supabase, onPrepareExp
           role: "assistant",
           text: prepared
             ? `I found “${expenseEditDraft.title}” and opened its edit form. Review the new amount and tap Save changes to confirm.`
-            : `I couldn't find exactly one expense titled “${expenseEditDraft.title}”. No transaction was changed.`,
+              : result === "failed"
+                ? "I couldn't complete the deletion. Your transaction remains unchanged; please retry."
+                : `I couldn't find exactly one expense titled “${expenseEditDraft.title}”. No transaction was changed.`,
           kind: "action-edit-draft"
         }]);
         return;
