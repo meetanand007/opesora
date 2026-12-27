@@ -50,6 +50,12 @@ jobs:
       - name: Verify production build artifacts
         run: npm run test:build
 
+      - name: Cache Playwright browser binaries
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+
       - name: Install Chromium for browser tests
         run: npx playwright install --with-deps chromium
 
