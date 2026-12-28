@@ -1,4 +1,4 @@
-const categories = new Set(["food", "travel", "study", "shopping"]);
+const categories = new Set(["food", "travel", "study", "shopping", "other"]);
 
 export function parseExpenseDraftCommand(input) {
   if (typeof input !== "string") return null;
