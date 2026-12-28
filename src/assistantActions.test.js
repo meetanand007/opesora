@@ -18,6 +18,11 @@ test("parses explicit expense draft commands", () => {
     amount: "80.00",
     category: "Food",
   });
+  assert.deepEqual(parseExpenseDraftCommand("add expense stationery for ₹120 under other"), {
+    title: "stationery",
+    amount: "120.00",
+    category: "Other",
+  });
 });
 
 test("rejects ambiguous or unsafe expense draft commands", () => {
