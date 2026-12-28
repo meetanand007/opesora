@@ -22,10 +22,27 @@ export function parsePositiveBudget(value, fallback = 12000) {
 }
 
 
+function resolveExpenseDateKey(expense, now = new Date()) {
+  let value = expense?.expenseDate ?? expense?.expense_date ?? expense?.date;
+  if (value === "Today" || value === "Yesterday") {
+    // Older local records stored relative labels only. Their numeric IDs were created with Date.now(),
+    // so recover the original calendar date instead of letting "Today" remain frozen forever.
+    const legacyTimestamp = Number(expense?.id);
+    if (Number.isSafeInteger(legacyTimestamp) && legacyTimestamp >= 1_000_000_000_000 && legacyTimestamp <= 8_640_000_000_000_000) {
+      const createdAt = new Date(legacyTimestamp);
+      if (!Number.isNaN(createdAt.getTime())) return localDateKey(createdAt);
+    }
+    if (value === "Today") return localDateKey(now);
+    const yesterday = new Date(now);
+    yesterday.setDate(yesterday.getDate() - 1);
+    return localDateKey(yesterday);
+  }
+  return isValidDateKey(value) ? value : null;
+}
+
 export function formatExpenseDate(expense, now = new Date()) {
-  const value = expense?.expenseDate ?? expense?.expense_date ?? expense?.date;
-  if (value === "Today" || value === "Yesterday") return value;
-  if (!isValidDateKey(value)) return "Date unavailable";
+  const value = resolveExpenseDateKey(expense, now);
+  if (!value) return "Date unavailable";
   const [year, month, day] = value.split("-").map(Number);
   const target = new Date(year, month - 1, day);
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
