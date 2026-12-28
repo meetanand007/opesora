@@ -58,6 +58,14 @@ test("assistant calculates private spending in the Other category", async ({ pag
   await expect(page.getByRole("combobox", { name: "Category" })).toHaveValue("Other");
   await page.getByRole("button", { name: /save expense/i }).click();
 
+  // Saving a draft returns to Overview and unmounts the assistant; reopen it
+  // so the next question runs against the newly saved expense.
+  const assistantNavigation = page.viewportSize().width <= 640
+    ? page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "AI" })
+    : page.locator(".sidebar").getByRole("button", { name: "AI assistant" });
+  await assistantNavigation.click();
+  await expect(page.getByRole("heading", { name: "Ask away." })).toBeVisible();
+
   await page.getByRole("textbox", { name: "Ask Opesora" }).fill("how much did I spend on other?");
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByText(/recorded other expenses total ₹75[.]00 across 1 entries/i)).toBeVisible();
