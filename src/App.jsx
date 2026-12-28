@@ -155,7 +155,21 @@ export default function App() {
 
   useEffect(() => {
     if (!showForm && !showAuth) return;
-    const onKeyDown = (event) => { if (event.key === "Escape") { if (showForm) closeExpenseForm(); else { setShowAuth(false); setAuthRecoveryMode(false); } } };
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        if (showForm) closeExpenseForm();
+        else { setShowAuth(false); setAuthRecoveryMode(false); }
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const dialog = document.querySelector(".expense-modal, .auth-modal");
+      if (!dialog) return;
+      const focusable = [...dialog.querySelectorAll("button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex=\"-1\"])")];
+      if (!focusable.length) { event.preventDefault(); return; }
+      const first = focusable[0], last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [showForm, showAuth]);
@@ -592,7 +606,7 @@ export default function App() {
         <a className="brand" href="#" onClick={() => setActiveNav("Overview")}><span className="brand-mark">o</span><span>opesora<span className="brand-dot">.</span></span></a>
         <div className="workspace-label">YOUR MONEY SPACE</div>
         <nav>{nav.map(({ label, icon: Icon }) => <button key={label} className={activeNav === label ? "nav-item active" : "nav-item"} onClick={() => setActiveNav(label)}><Icon size={18}/>{label}</button>)}</nav>
-        <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><strong>Need a hand?</strong><span>Small steps make a big difference.</span></div><div className="profile" aria-label={authUser ? `Signed in as ${accountLabel}` : "Demo workspace"}><div className="avatar">{accountLabel.charAt(0).toUpperCase()}</div><span><b>{accountLabel}</b><small>{authUser?.email || "Demo workspace"}</small></span></div></div>
+        <div className="sidebar-bottom"><div className="help-card" role="button" tabIndex={0} onClick={() => setActiveNav("AI assistant")} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") setActiveNav("AI assistant"); }}><div className="help-icon"><CircleHelp size={17}/></div><strong>Need a hand?</strong><span>Small steps make a big difference.</span></div><div className="profile" aria-label={authUser ? `Signed in as ${accountLabel}` : "Demo workspace"}><div className="avatar">{accountLabel.charAt(0).toUpperCase()}</div><span><b>{accountLabel}</b><small>{authUser?.email || "Demo workspace"}</small></span></div></div>
       </aside>
 
       <main className="main-content">
