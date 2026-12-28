@@ -65,8 +65,8 @@ function sendEventStream(res, text) {
   res.setHeader("Cache-Control", "no-cache, no-transform");
   res.setHeader("Connection", "keep-alive");
   res.setHeader("X-Accel-Buffering", "no");
-  res.write("data: " + JSON.stringify({ choices: [{ delta: { content: text } }] }) + "\\n\\n");
-  res.write("data: [DONE]\\n\\n");
+  res.write("data: " + JSON.stringify({ choices: [{ delta: { content: text } }] }) + "\n\n");
+  res.write("data: [DONE]\n\n");
   res.end();
 }
 
