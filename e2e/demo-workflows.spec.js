@@ -160,6 +160,7 @@ test("non-functional notification controls are removed and help card opens the a
   await page.getByRole("button", { name: /skip intro/i }).click();
   await expect(page.getByRole("button", { name: "Notifications" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /settings/i })).toHaveCount(0);
+  await expect(page.locator(".assistant-fab")).toHaveCount(0);
   test.skip(page.viewportSize().width <= 640, "The help card lives in the desktop sidebar.");
   await page.locator(".help-card").click();
   await expect(page.getByRole("heading", { name: "Ask away." })).toBeVisible();
