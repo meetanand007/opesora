@@ -6,7 +6,7 @@ import { safeExternalUrl } from "./safeExternalUrl.js";
 import { buildKnowledgeFallback } from "./assistantResponses.js";
 import { localKnowledgeAnswer } from "./localKnowledge.js";
 import { streamAssistantReply, filterCloudHistory } from "./assistantStream.js";
-import { parseExpenseDraftCommand, parseWorkspaceNavigationCommand, parseOverallBudgetDraftCommand, parseExpenseEditDraftCommand, parseExpenseDeleteCommand, parseCategoryBudgetDraftCommand, getExpenseDeleteOutcomeMessage } from "./assistantActions.js";
+import { parseExpenseDraftCommand, parseWorkspaceNavigationCommand, parseOverallBudgetDraftCommand, parseExpenseEditDraftCommand, parseExpenseDeleteCommand, parseCategoryBudgetDraftCommand, getExpenseDeleteOutcomeMessage, normalizeExpenseCategory } from "./assistantActions.js";
 
 const money = (value) => new Intl.NumberFormat("en-IN", {
   style: "currency", currency: "INR", maximumFractionDigits: 2
@@ -275,7 +275,7 @@ export default function ChatAssistant({ expenses, budget, supabase, authUser, on
             const amount = Number(args.amount);
             const validAmount = Number.isFinite(amount) && amount > 0 && amount <= 10000000;
             const title = typeof args.title === "string" ? args.title.trim() : "";
-            const category = ["Food", "Travel", "Study", "Shopping"].find((item) => item.toLowerCase() === String(args.category || "").toLowerCase());
+            const category = normalizeExpenseCategory(args.category);
             const budgetCategory = ["Food", "Travel", "Study", "Shopping", "Other"].find((item) => item.toLowerCase() === String(args.category || "").toLowerCase());
             actionKind = "action-draft";
 
