@@ -50,10 +50,12 @@ function persistLocalExpenses(expenses) {
 
 
 function IntroExperience() {
-  const [visible, setVisible] = useState(true);
+  const [visible, setVisible] = useState(() => { try { return !sessionStorage.getItem("opesora-intro-seen"); } catch { return false; } });
   useEffect(() => {
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const timer = window.setTimeout(() => setVisible(false), reduceMotion ? 350 : 4200);
+    if (!visible) return undefined;
+    try { sessionStorage.setItem("opesora-intro-seen", "1"); } catch { /* non-blocking */ }
+    const timer = window.setTimeout(() => setVisible(false), reduceMotion ? 1 : 1100);
     return () => window.clearTimeout(timer);
   }, []);
   if (!visible) return null;
@@ -87,7 +89,8 @@ export default function App() {
   const statementInputRef = useRef(null);
   const [form, setForm] = useState({ title: "", category: "Food", amount: "" });
   const [editingExpenseId, setEditingExpenseId] = useState(null);
-  const [activeNav, setActiveNav] = useState("Overview");
+  const [activeNav, setActiveNav] = useState(() => ({ "#transactions": "Transactions", "#budgets": "Budgets", "#groups": "Group split", "#ai": "AI assistant" }[window.location.hash] || "Overview"));
+  const [formErrors, setFormErrors] = useState({});
   const [query, setQuery] = useState("");
   const [authUser, setAuthUser] = useState(null);
   const authUserRef = useRef(null);
@@ -139,6 +142,23 @@ export default function App() {
     });
     return () => subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    const hashFor = { Overview: "", Transactions: "#transactions", Budgets: "#budgets", "Group split": "#groups", "AI assistant": "#ai" };
+    const syncHash = () => setActiveNav(({ "#transactions": "Transactions", "#budgets": "Budgets", "#groups": "Group split", "#ai": "AI assistant" }[window.location.hash] || "Overview"));
+    const nextHash = hashFor[activeNav] || "";
+    if (window.location.hash !== nextHash) window.history.pushState({ opesoraPage: activeNav }, "", window.location.pathname + window.location.search + nextHash);
+    window.addEventListener("popstate", syncHash);
+    window.addEventListener("hashchange", syncHash);
+    return () => { window.removeEventListener("popstate", syncHash); window.removeEventListener("hashchange", syncHash); };
+  }, [activeNav]);
+
+  useEffect(() => {
+    if (!showForm && !showAuth) return;
+    const onKeyDown = (event) => { if (event.key === "Escape") { if (showForm) closeExpenseForm(); else { setShowAuth(false); setAuthRecoveryMode(false); } } };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showForm, showAuth]);
 
   useEffect(() => {
     if (!authUser || !supabase) return;
@@ -237,7 +257,12 @@ export default function App() {
 
   async function addExpense(event) {
     event.preventDefault();
-    if (!form.title.trim() || !Number(form.amount) || Number(form.amount) <= 0) return;
+    const errors = {};
+    if (!form.title.trim()) errors.title = "Enter what you spent on.";
+    const amount = Number(form.amount);
+    if (!form.amount || !Number.isFinite(amount) || amount <= 0) errors.amount = "Enter an amount greater than ₹0.";
+    if (Object.keys(errors).length) { setFormErrors(errors); return; }
+    setFormErrors({});
     try {
       const originalExpense = editingExpenseId ? expenses.find((item) => item.id === editingExpenseId) : null;
       const today = localDateKey(new Date());
@@ -448,6 +473,7 @@ export default function App() {
   }
 
   function closeExpenseForm() {
+    setFormErrors({});
     setShowForm(false);
     setEditingExpenseId(null);
     setForm({ title: "", category: "Food", amount: "" });
@@ -593,11 +619,11 @@ export default function App() {
             <input ref={statementInputRef} type="file" accept=".csv,text/csv" aria-label="Choose bank statement CSV" hidden onChange={handleStatementFileChange}/>
             {statementError && !statementPreview && <p className="workspace-notice" role="alert">{statementError}</p>}
             <div className="search-box"><Search size={16}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search expenses"/></div>
-            <div className="transaction-list full-transaction-list">{filtered.length ? filtered.map((item) => <div className="transaction transaction-manage" key={item.id}><div className="transaction-emoji">{item.icon}</div><div className="transaction-info"><b>{item.title}</b><span>{item.category} · {item.date}</span></div><strong>-{money(item.amount)}</strong><div className="transaction-actions"><button type="button" onClick={() => editExpense(item)} aria-label={`Edit ${item.title}`} title="Edit expense"><Pencil size={15}/></button><button type="button" onClick={() => deleteExpense(item)} aria-label={`Delete ${item.title}`} title="Delete expense"><Trash2 size={15}/></button></div></div>) : <div className="empty-state">No matching expenses yet.</div>}</div>
+            <div className="transaction-list full-transaction-list">{filtered.length ? filtered.map((item) => <div className="transaction transaction-manage" key={item.id}><div className="transaction-emoji">{item.icon}</div><div className="transaction-info"><b>{item.title}</b><span>{item.category} · {formatExpenseDate(item)}</span></div><strong>-{money(item.amount)}</strong><div className="transaction-actions"><button type="button" onClick={() => editExpense(item)} aria-label={`Edit ${item.title}`} title="Edit expense"><Pencil size={15}/></button><button type="button" onClick={() => deleteExpense(item)} aria-label={`Delete ${item.title}`} title="Delete expense"><Trash2 size={15}/></button></div></div>) : <div className="empty-state">No matching expenses yet.</div>}</div>
           </section>
-        </> : <>          <section className="hero-card"><div className="hero-copy"><div className="hero-label"><Wallet size={15}/> SAFE TO SPEND TODAY</div><div className="hero-amount">{money(safeToday)}</div><p>A simple daily guide based on your remaining monthly budget.</p><div className="hero-foot"><span><span className="pulse-dot"/> You're in control</span><span>Monthly plan <b>{money(budget)}</b></span></div></div><div className="hero-art" aria-hidden="true"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="coin coin-back">₹</div><div className="coin coin-front">₹</div><div className="art-spark">✳</div></div></section>
+        </> : <>          <section className="hero-card"><div className="hero-copy"><div className="hero-label"><Wallet size={15}/> SAFE TO SPEND TODAY</div><div className="hero-amount">{money(safeToday)}</div><p>A simple daily guide based on your remaining monthly budget.</p><div className="hero-foot"><span className={spent > budget ? "budget-warning-text" : ""}><span className="pulse-dot"/> {spent > budget ? `Over budget by ${money(spent - budget)}` : "You’re in control"}</span><span>Monthly plan <b>{money(budget)}</b></span></div></div><div className="hero-art" aria-hidden="true"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="coin coin-back">₹</div><div className="coin coin-front">₹</div><div className="art-spark">✳</div></div></section>
 
-          <section className="stats-grid"><article className="stat-card"><div className="stat-top"><span>Total spent</span><span className="stat-icon peach"><ArrowUpRight size={17}/></span></div><strong>{money(spent)}</strong><small>Across {monthlyInsights.transactionCount} expenses this month</small></article><article className="stat-card"><div className="stat-top"><span>Budget remaining</span><span className="stat-icon mint"><PiggyBank size={17}/></span></div><strong>{money(Math.max(0, budget - spent))}</strong><small>Of {money(budget)} monthly budget</small></article><article className="stat-card"><div className="stat-top"><span>Budget used</span><span className="stat-icon lilac"><TrendingUp size={17}/></span></div><strong>{budget ? Math.min(100, Math.round(spent / budget * 100)) : 0}%</strong><div className="progress-track"><div className="progress-fill" style={{ width: `${Math.min(100, spent / budget * 100)}%` }}/></div></article></section>
+          <section className="stats-grid"><article className="stat-card"><div className="stat-top"><span>Total spent</span><span className="stat-icon peach"><ArrowUpRight size={17}/></span></div><strong>{money(spent)}</strong><small>Across {monthlyInsights.transactionCount} expenses this month</small></article><article className="stat-card"><div className="stat-top"><span>Budget remaining</span><span className="stat-icon mint"><PiggyBank size={17}/></span></div><strong>{money(Math.max(0, budget - spent))}</strong><small>Of {money(budget)} monthly budget</small></article><article className="stat-card"><div className="stat-top"><span>Budget used</span><span className="stat-icon lilac"><TrendingUp size={17}/></span></div><strong>{budget ? Math.round(spent / budget * 100) : 0}%</strong><small className={spent > budget ? "budget-warning-text" : ""}>{spent > budget ? "Over budget" : "Within budget"}</small><div className="progress-track"><div className="progress-fill" style={{ width: `${Math.min(100, spent / budget * 100)}%` }}/></div></article></section>
 
           <section className="spending-insights" aria-labelledby="spending-insights-title">
             <div className="insights-heading"><div><span className="eyebrow">YOUR MONTH, DECODED</span><h2 id="spending-insights-title">Spending insights</h2><p>Patterns from your recorded expenses this month.</p></div><span className="insights-period">{daysElapsed} of {daysInMonth} days elapsed</span></div>
@@ -613,7 +639,7 @@ export default function App() {
             <p className="insights-footnote">Estimates use only expenses recorded in Opesora; they are not bank statements or guaranteed forecasts.</p>
           </section>
 
-          <section className="content-grid"><article className="panel transactions-panel"><div className="panel-heading"><div><h2>Recent activity</h2><p>Your latest money moves</p></div><button className="text-button" onClick={() => setActiveNav("Transactions")}>View all <ArrowUpRight size={14}/></button></div><div className="search-box"><Search size={16}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search expenses"/></div><div className="transaction-list">{filtered.length ? filtered.slice(0, 5).map((item) => <div className="transaction" key={item.id}><div className="transaction-emoji">{item.icon}</div><div className="transaction-info"><b>{item.title}</b><span>{item.category} · {item.date}</span></div><strong>-{money(item.amount)}</strong></div>) : <div className="empty-state">No matching expenses yet.</div>}</div></article>
+          <section className="content-grid"><article className="panel transactions-panel"><div className="panel-heading"><div><h2>Recent activity</h2><p>Your latest money moves</p></div><button className="text-button" onClick={() => setActiveNav("Transactions")}>View all <ArrowUpRight size={14}/></button></div><div className="search-box"><Search size={16}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search expenses"/></div><div className="transaction-list">{filtered.length ? filtered.slice(0, 5).map((item) => <div className="transaction" key={item.id}><div className="transaction-emoji">{item.icon}</div><div className="transaction-info"><b>{item.title}</b><span>{item.category} · {formatExpenseDate(item)}</span></div><strong>-{money(item.amount)}</strong></div>) : <div className="empty-state">No matching expenses yet.</div>}</div></article>
           <article className="panel budget-panel"><div className="panel-heading"><div><h2>Monthly budget</h2><p>A plan, not a restriction</p></div><span className="budget-symbol"><Target size={18}/></span></div><div className="budget-number">{money(budget)}</div><div className="budget-caption">Your monthly spending limit</div><div className="budget-bar"><div style={{ width: `${Math.min(100, spent / budget * 100)}%` }}/></div><div className="budget-legend"><span><i className="legend-spent"/> Spent <b>{money(spent)}</b></span><span><i className="legend-left"/> Left <b>{money(Math.max(0, budget-spent))}</b></span></div><label className="budget-edit">Adjust budget<input type="number" min="0.01" step="0.01" value={budgetDraft} onChange={(e) => setBudgetDraft(e.target.value)} onBlur={() => saveBudget()}/></label></article></section>
         </>}</> : activeNav === "Budgets" ? <Suspense fallback={<div className="assistant-loading" role="status">Opening your budgets…</div>}><BudgetsPage key={authUser?.id ?? "demo"} authUser={authUser} supabase={supabase} budget={budget} budgetDraft={budgetDraft} setBudgetDraft={setBudgetDraft} expenses={expenses} saveOverallBudget={saveBudget} categoryBudgetDraft={categoryBudgetDraft} onClearCategoryBudgetDraft={() => setCategoryBudgetDraft(null)}/></Suspense> : <Suspense fallback={<div className="assistant-loading" role="status">Opening your group split…</div>}><GroupSplitPage key={authUser?.id ?? "demo"} authUser={authUser} supabase={supabase}/></Suspense>}
 
@@ -653,7 +679,7 @@ export default function App() {
           <button type="button" className="secondary-button full-button" disabled={statementBusy} onClick={() => { setStatementPreview(null); setStatementError(""); }}>Cancel</button>
         </section>
       </div>}
-      {showForm && <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && closeExpenseForm()}><form className="expense-modal" onSubmit={addExpense}><div className="modal-heading"><div><span className="eyebrow">{editingExpenseId ? "UPDATE MONEY MOVE" : "NEW MONEY MOVE"}</span><h2>{editingExpenseId ? "Edit expense" : "Add an expense"}</h2></div><button type="button" className="icon-button" onClick={closeExpenseForm} aria-label="Close"><X size={18}/></button></div><label>What did you spend on?<input autoFocus placeholder="e.g. Lunch, bus pass..." value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}/></label><div className="form-row"><label>Amount (₹)<input type="number" min="0.01" step="0.01" placeholder="0.00" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })}/></label><label>Category<select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option>Food</option><option>Travel</option><option>Study</option><option>Shopping</option><option>Other</option></select></label></div><button className="primary-button full-button" type="submit">{editingExpenseId ? "Save changes" : "Save expense"} <ArrowUpRight size={16}/></button>{editingExpenseId && <button type="button" className="secondary-button full-button" onClick={closeExpenseForm}>Cancel editing</button>}<p className="local-note">{authUser ? "Saved to your private Opesora account." : "Saved in this browser only. Sign in to enable cloud saving."}</p></form></div>}
+      {showForm && <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && closeExpenseForm()}><form className="expense-modal" onSubmit={addExpense}><div className="modal-heading"><div><span className="eyebrow">{editingExpenseId ? "UPDATE MONEY MOVE" : "NEW MONEY MOVE"}</span><h2>{editingExpenseId ? "Edit expense" : "Add an expense"}</h2></div><button type="button" className="icon-button" onClick={closeExpenseForm} aria-label="Close"><X size={18}/></button></div><label>What did you spend on?<input autoFocus aria-invalid={Boolean(formErrors.title)} placeholder="e.g. Lunch, bus pass..." value={form.title} onChange={(e) => { setForm({ ...form, title: e.target.value }); setFormErrors((old) => ({ ...old, title: "" })); }}/>{formErrors.title && <small className="field-error" role="alert">{formErrors.title}</small>}</label><div className="form-row"><label>Amount (₹)<input type="number" min="0.01" step="0.01" aria-invalid={Boolean(formErrors.amount)} placeholder="0.00" value={form.amount} onChange={(e) => { setForm({ ...form, amount: e.target.value }); setFormErrors((old) => ({ ...old, amount: "" })); }}/>{formErrors.amount && <small className="field-error" role="alert">{formErrors.amount}</small>}</label><label>Category<select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option>Food</option><option>Travel</option><option>Study</option><option>Shopping</option><option>Other</option></select></label></div><button className="primary-button full-button" type="submit">{editingExpenseId ? "Save changes" : "Save expense"} <ArrowUpRight size={16}/></button>{editingExpenseId && <button type="button" className="secondary-button full-button" onClick={closeExpenseForm}>Cancel editing</button>}<p className="local-note">{authUser ? "Saved to your private Opesora account." : "Saved in this browser only. Sign in to enable cloud saving."}</p></form></div>}
       </div>
     </>
   );
