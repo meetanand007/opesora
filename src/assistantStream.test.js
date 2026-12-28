@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { extractChatDelta, filterCloudHistory, mergeToolCallDelta, finalizeToolCalls } from "./assistantStream.js";
+import { extractChatDelta, filterCloudHistory, mergeToolCallDelta, finalizeToolCalls, shouldUseCloudServices } from "./assistantStream.js";
 
 test("extracts streamed assistant text", () => {
   assert.equal(extractChatDelta({ choices: [{ delta: { content: "Hello" } }] }), "Hello");
@@ -56,4 +56,11 @@ test("cloud history excludes private local-model calculations", () => {
     { role: "assistant", content: "UPI collect requests require careful verification." },
     { role: "assistant", content: "A general answer." }
   ]);
+});
+
+test("a ready on-device model keeps retrieval and answer generation off cloud services", () => {
+  const supabase = { functions: { invoke() {} } };
+  assert.equal(shouldUseCloudServices({ supabase, localModelReady: true }), false);
+  assert.equal(shouldUseCloudServices({ supabase, localModelReady: false }), true);
+  assert.equal(shouldUseCloudServices({ supabase: null, localModelReady: false }), false);
 });
