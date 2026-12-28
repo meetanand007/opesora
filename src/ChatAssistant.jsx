@@ -401,7 +401,7 @@ export default function ChatAssistant({ expenses, budget, supabase, authUser, on
             <input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Ask about your budget, UPI safety, saving..." aria-label="Ask Opesora"/>
             <button type="submit" disabled={!draft.trim() || busy} aria-label="Send message"><Send size={17}/></button>
           </form>
-          <p className="chat-disclaimer">Educational information only. Never share passwords, OTPs or UPI PINs. Your dashboard totals and transaction records stay in this browser. Chat messages and public excerpts go to the free NVIDIA model, whose provider may retain prompts and replies for model improvement. Never include passwords, OTPs, UPI PINs or identifying bank details.</p>
+          <p className="chat-disclaimer">Educational information only. Never share passwords, OTPs or UPI PINs. Your dashboard totals and transaction records stay in this browser. {modelStatus === "ready" ? "With on-device AI enabled, your questions and retrieved reference excerpts are processed locally in this browser." : "Chat messages and public excerpts go to the free NVIDIA model, whose provider may retain prompts and replies for model improvement."} Never include passwords, OTPs, UPI PINs or identifying bank details.</p>
         </div>
         <aside className="assistant-side">
           <article className="panel model-panel">
