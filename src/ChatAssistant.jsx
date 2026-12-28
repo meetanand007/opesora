@@ -227,7 +227,7 @@ export default function ChatAssistant({ expenses, budget, supabase, authUser, on
         context = sources.map((item, index) => `[Offline source ${index + 1}: ${item.title} | ${item.source}]\n${item.excerpt}`).join("\n\n");
         if (!context) context = "No verified local reference matches this question. Do not invent facts, policies, or sources.";
 
-        if (supabase) {
+        if (supabase && !modelRef.current) {
           try {
             const { data, error: invokeError } = await supabase.functions.invoke("opesora-knowledge-search", {
               body: { query: question, match_count: 4 }
