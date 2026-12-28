@@ -5,7 +5,7 @@ import { getCurrentMonthExpenses } from "./finance.js";
 import { safeExternalUrl } from "./safeExternalUrl.js";
 import { buildKnowledgeFallback, localConversationReply } from "./assistantResponses.js";
 import { localKnowledgeAnswer } from "./localKnowledge.js";
-import { streamAssistantReply, filterCloudHistory } from "./assistantStream.js";
+import { streamAssistantReply, filterCloudHistory, shouldUseCloudServices } from "./assistantStream.js";
 import { parseExpenseDraftCommand, parseWorkspaceNavigationCommand, parseOverallBudgetDraftCommand, parseExpenseEditDraftCommand, parseExpenseDeleteCommand, parseCategoryBudgetDraftCommand, getExpenseDeleteOutcomeMessage, normalizeExpenseCategory } from "./assistantActions.js";
 
 const money = (value) => new Intl.NumberFormat("en-IN", {
@@ -227,7 +227,7 @@ export default function ChatAssistant({ expenses, budget, supabase, authUser, on
         context = sources.map((item, index) => `[Offline source ${index + 1}: ${item.title} | ${item.source}]\n${item.excerpt}`).join("\n\n");
         if (!context) context = "No verified local reference matches this question. Do not invent facts, policies, or sources.";
 
-        if (supabase && !modelRef.current) {
+        if (shouldUseCloudServices({ supabase, localModelReady: Boolean(modelRef.current) })) {
           try {
             const { data, error: invokeError } = await supabase.functions.invoke("opesora-knowledge-search", {
               body: { query: question, match_count: 4 }
@@ -257,7 +257,7 @@ export default function ChatAssistant({ expenses, budget, supabase, authUser, on
       // Prefer authenticated cloud chat for signed-in users. Only chat messages and public
       // retrieval excerpts are sent; transaction rows and dashboard totals stay local.
       let cloudAiError = "";
-      if (supabase && !personal && !modelRef.current) {
+      if (shouldUseCloudServices({ supabase, localModelReady: Boolean(modelRef.current) }) && !personal) {
         try {
           const result = await streamAssistantReply({
             supabase,
