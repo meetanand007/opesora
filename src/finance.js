@@ -159,14 +159,8 @@ export function requiresLocalExpenseRecovery(savedValue) {
 export function isCurrentMonthExpense(expense, now = new Date()) {
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, "0");
-  const today = localDateKey(now);
-  const yesterdayDate = new Date(now);
-  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-  const yesterday = localDateKey(yesterdayDate);
-  let expenseDate = expense?.expenseDate || expense?.expense_date || expense?.date;
-  if (expenseDate === "Today") expenseDate = today;
-  if (expenseDate === "Yesterday") expenseDate = yesterday;
-  if (!isValidDateKey(expenseDate)) return false;
+  const expenseDate = resolveExpenseDateKey(expense, now);
+  if (!expenseDate) return false;
   return expenseDate.slice(0, 7) === `${year}-${month}`;
 }
 
