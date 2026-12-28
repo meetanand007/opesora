@@ -96,7 +96,10 @@ export default function ChatAssistant({ expenses, budget, supabase, authUser, on
     }
   }, [messages, historyKey, loadedHistoryKey]);
 
-  useEffect(() => bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }), [messages, busy, streamingText]);
+  useEffect(() => {
+    // Do not return scrollIntoView's value: React treats effect return values as cleanup functions.
+    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages, busy, streamingText]);
 
   function startNewChat() {
     setMessages([welcomeMessage]);
