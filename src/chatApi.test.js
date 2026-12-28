@@ -156,7 +156,7 @@ test("simple greetings receive a conversational reply without an AI Gateway call
       body: { messages: [{ role: "user", content: "hii" }] }
     }, response);
     assert.equal(response.statusCode, 200);
-    assert.match(response.headers["Content-Type"], /text\\/event-stream/);
+    assert.match(response.headers["Content-Type"], /text\/event-stream/);
     assert.match(response.body, /Hey!/);
     assert.equal(gatewayCalls, 0);
   } finally {
