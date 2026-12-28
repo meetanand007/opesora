@@ -17,14 +17,13 @@ test("surfaces gateway stream errors", () => {
 
 test("cloud history excludes local personal calculations and action drafts", () => {
   const history = filterCloudHistory([
-    { role: "user", text: "How much did I spend?" },
+    { role: "user", text: "How much did I spend?", kind: "personal" },
     { role: "assistant", text: "You spent ₹4,200.", kind: "personal" },
     { role: "assistant", text: "I prepared an expense for ₹150.", kind: "action-draft" },
     { role: "assistant", text: "UPI collect requests are payment approvals.", kind: "knowledge" },
     { role: "assistant", text: "Welcome." }
   ]);
   assert.deepEqual(history, [
-    { role: "user", content: "How much did I spend?" },
     { role: "assistant", content: "UPI collect requests are payment approvals." },
     { role: "assistant", content: "Welcome." }
   ]);
@@ -47,14 +46,13 @@ test("ignores malformed streamed tool-call JSON", () => {
 
 test("cloud history excludes private local-model calculations", () => {
   const history = filterCloudHistory([
-    { role: "user", text: "How much did I spend?" },
+    { role: "user", text: "How much did I spend?", kind: "personal" },
     { role: "assistant", text: "You spent ₹4,200.", kind: "personal" },
     { role: "assistant", text: "Based on your private budget, you have ₹800 left.", kind: "personal" },
     { role: "assistant", text: "UPI collect requests require careful verification.", kind: "knowledge" },
     { role: "assistant", text: "A general answer.", kind: "generated" }
   ]);
   assert.deepEqual(history, [
-    { role: "user", content: "How much did I spend?" },
     { role: "assistant", content: "UPI collect requests require careful verification." },
     { role: "assistant", content: "A general answer." }
   ]);
