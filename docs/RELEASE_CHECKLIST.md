@@ -13,7 +13,7 @@ This checklist separates automated verification from checks that require a real 
 - [x] CodeQL JavaScript/TypeScript scan.
 - [x] Playwright HTML report and failure traces uploaded as CI artifacts.
 - [x] Reduced-motion preference regression test.
-- [x] PR #77 latest tested head `e6db59a0abcada6c1ccd012be25ff8ed038c4b9d`: GitHub Actions run #220 passed unit tests, dependency audit, production build/artifact checks, desktop/mobile browser tests, and CodeQL.
+- [x] PR #77 latest tested head `ce4a279e4c2780dfd183fc8b861e0c0988314389`: GitHub Actions run #229 passed unit tests, dependency audit, production build/artifact checks, desktop/mobile browser tests, and CodeQL.
 
 ## Production deployment
 
@@ -24,11 +24,11 @@ This checklist separates automated verification from checks that require a real 
 
 ## PR #77 preview (verified 2026-12-28)
 
-- [x] Latest verified assistant branch commit `e6db59a0abcada6c1ccd012be25ff8ed038c4b9d` has a READY preview.
-- [x] Preview URL: `https://opesora-laovqe95w-meetananr-6641.vercel.app`.
+- [x] Latest verified assistant branch commit `ce4a279e4c2780dfd183fc8b861e0c0988314389` has a READY preview.
+- [x] Preview URL: `https://opesora-2aurn7nnp-meetananr-6641.vercel.app`.
 - [x] Preview homepage returned HTTP 200 and served the Opesora title/assets.
 - [x] `GET /api/chat` returned HTTP 405 with `Allow: POST`.
-- [x] GitHub Actions run #220 passed all automated checks listed above.
+- [x] GitHub Actions run #229 passed all automated checks listed above.
 - [ ] Test the chat API using a real signed-in Supabase session and confirm a streamed model response.
 
 ## Manual authenticated verification still required
