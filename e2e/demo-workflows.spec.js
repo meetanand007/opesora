@@ -175,7 +175,7 @@ test("muted dashboard text meets WCAG AA contrast for normal text", async ({ pag
   await page.getByRole("button", { name: /skip intro/i }).click();
   const ratios = await page.evaluate(() => {
     const luminance = (color) => {
-      const values = color.match(/[\\d.]+/g).slice(0, 3).map(Number).map((value) => {
+      const values = color.match(/[\d.]+/g).slice(0, 3).map(Number).map((value) => {
         const channel = value / 255;
         return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
       });
