@@ -12,11 +12,15 @@ import {
   Target, Users, Wallet, X, PiggyBank, TrendingUp, Bot, Pencil, Trash2
 } from "lucide-react";
 
+const seedToday = localDateKey();
+const seedYesterdayDate = new Date();
+seedYesterdayDate.setDate(seedYesterdayDate.getDate() - 1);
+const seedYesterday = localDateKey(seedYesterdayDate);
 const initialExpenses = [
-  { id: 1, title: "Lunch at campus", category: "Food", amount: 120, date: "Today", icon: "🍱" },
-  { id: 2, title: "Metro recharge", category: "Travel", amount: 250, date: "Today", icon: "🚇" },
-  { id: 3, title: "Notebook", category: "Study", amount: 85, date: "Yesterday", icon: "📚" },
-  { id: 4, title: "Coffee with friends", category: "Food", amount: 95, date: "Yesterday", icon: "☕" },
+  { id: 1, title: "Lunch at campus", category: "Food", amount: 120, date: "Today", expenseDate: seedToday, icon: "🍱" },
+  { id: 2, title: "Metro recharge", category: "Travel", amount: 250, date: "Today", expenseDate: seedToday, icon: "🚇" },
+  { id: 3, title: "Notebook", category: "Study", amount: 85, date: "Yesterday", expenseDate: seedYesterday, icon: "📚" },
+  { id: 4, title: "Coffee with friends", category: "Food", amount: 95, date: "Yesterday", expenseDate: seedYesterday, icon: "☕" },
 ];
 
 const money = (value) => new Intl.NumberFormat("en-IN", {
