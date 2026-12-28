@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseExpenseDraftCommand, parseWorkspaceNavigationCommand, parseOverallBudgetDraftCommand, parseExpenseEditDraftCommand, parseExpenseDeleteCommand, parseCategoryBudgetDraftCommand, getExpenseDeleteOutcomeMessage } from "./assistantActions.js";
+import { parseExpenseDraftCommand, parseWorkspaceNavigationCommand, parseOverallBudgetDraftCommand, parseExpenseEditDraftCommand, parseExpenseDeleteCommand, parseCategoryBudgetDraftCommand, getExpenseDeleteOutcomeMessage, normalizeExpenseCategory } from "./assistantActions.js";
 
 test("parses explicit expense draft commands", () => {
   assert.deepEqual(parseExpenseDraftCommand("Add expense lunch for ₹150 in food"), {
@@ -109,4 +109,12 @@ test("describes deletion outcomes without confusing save failures with missing e
   assert.match(getExpenseDeleteOutcomeMessage("Lunch", "cancelled"), /unchanged/);
   assert.match(getExpenseDeleteOutcomeMessage("Lunch", "not-found"), /couldn't find exactly one/);
   assert.match(getExpenseDeleteOutcomeMessage("Lunch", "failed"), /couldn't verify deletion/);
+});
+
+test("normalizes every supported AI expense category, including Other", () => {
+  assert.equal(normalizeExpenseCategory("Food"), "Food");
+  assert.equal(normalizeExpenseCategory("travel"), "Travel");
+  assert.equal(normalizeExpenseCategory(" OTHER "), "Other");
+  assert.equal(normalizeExpenseCategory("crypto"), null);
+  assert.equal(normalizeExpenseCategory(null), null);
 });
