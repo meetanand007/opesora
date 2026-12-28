@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import chatHandler, { getCasualReply } from "../api/chat.js";
+import { localConversationReply } from "./assistantResponses.js";
 
 function createResponse() {
   return {
@@ -218,4 +219,11 @@ test("chat API explains provider verification without suggesting a paid Opesora 
       if (value === undefined) delete process.env[key]; else process.env[key] = value;
     }
   }
+});
+
+test("UI greeting helper answers small talk locally without intercepting finance questions", () => {
+  assert.match(localConversationReply("hii"), /^Hey!/);
+  assert.match(localConversationReply("thanks"), /You're welcome/);
+  assert.match(localConversationReply("who are you"), /Opesora/);
+  assert.equal(localConversationReply("How much have I spent?"), null);
 });
