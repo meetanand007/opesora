@@ -57,3 +57,12 @@ The Playwright suite deliberately uses the isolated local demo workspace. It doe
 - **Paid services:** no paid banking provider, model API, hosting upgrade, or database change is authorized by this checklist.
 
 Do not mark the product fully released until the authenticated checks, account-isolation checks, and remaining accessibility/security checks are verified. A successful preview deployment does not mean every release gate is complete.
+
+## Bank connectivity decision (2026-12-28)
+
+- [x] Reviewed RBI Account Aggregator Master Directions, Ministry of Finance AA framework and Sahamati FIU onboarding/economic model guidance.
+- [x] Documented why Opesora should not directly claim FIU eligibility and why AA fetches cannot be assumed free: see [BANK_CONNECTIVITY.md](BANK_CONNECTIVITY.md).
+- [x] Kept the local CSV importer as the no-cost path; no bank credentials, OTPs, UPI PINs, paid providers or production integrations were added.
+- [x] Fixed duplicate filtering so two legitimate purchases with identical date, merchant and amount in one statement are not collapsed into one. Existing saved transactions are matched as a multiset.
+- [ ] Continue to test real-world CSV variants from supported Indian banks using redacted sample statements only. Never commit real customer statements or account identifiers.
+- [ ] Revisit AA only after a regulated FIU partner, compliance review and written cost approval are in place.
