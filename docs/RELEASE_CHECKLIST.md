@@ -13,21 +13,22 @@ This checklist separates automated verification from checks that require a real 
 - [x] CodeQL JavaScript/TypeScript scan.
 - [x] Playwright HTML report and failure traces uploaded as CI artifacts.
 - [x] Reduced-motion preference regression test.
+- [x] PR #77 latest tested head `e6db59a0abcada6c1ccd012be25ff8ed038c4b9d`: GitHub Actions run #220 passed unit tests, dependency audit, production build/artifact checks, desktop/mobile browser tests, and CodeQL.
 
 ## Production deployment
 
-- [x] Production deployment is READY at `https://opesora.vercel.app` (last verified 2026-12-27).
-- [x] Production commit: `700d0ade6444bbed6992c01aee7d3fcbfbb84a0c`.
-- [x] Production deployment: `dpl_JB493rcBvEgjTysT561DjzoRjCj9`.
+- [x] Production deployment was READY at `https://opesora.vercel.app` when last verified (2026-12-27).
+- [x] Last recorded production commit: `700d0ade6444bbed6992c01aee7d3fcbfbb84a0c`.
+- [x] Last recorded production deployment: `dpl_JB493rcBvEgjTysT561DjzoRjCj9`.
+- [ ] Recheck production deployment after PR #77 is merged; the PR preview is not production.
 
 ## PR #77 preview (verified 2026-12-28)
 
-- [x] Latest assistant branch commit `b9ea2959cc31d4ce65e0ee59cac05b0c6f006227` has a READY preview.
-- [x] Preview URL: `https://opesora-8r5o47giw-meetananr-6641.vercel.app`.
-- [x] Preview homepage returned HTTP 200.
-- [x] `GET /api/chat` returned HTTP 405 with `Allow: POST`, confirming the deployed route rejects unsupported methods.
-- [x] GitHub Actions unit tests, dependency audit, production build, desktop/mobile browser tests, and CodeQL passed for this commit.
-- [ ] Resolve the stale failed Vercel deployment status still reported by GitHub alongside the successful check.
+- [x] Latest verified assistant branch commit `e6db59a0abcada6c1ccd012be25ff8ed038c4b9d` has a READY preview.
+- [x] Preview URL: `https://opesora-laovqe95w-meetananr-6641.vercel.app`.
+- [x] Preview homepage returned HTTP 200 and served the Opesora title/assets.
+- [x] `GET /api/chat` returned HTTP 405 with `Allow: POST`.
+- [x] GitHub Actions run #220 passed all automated checks listed above.
 - [ ] Test the chat API using a real signed-in Supabase session and confirm a streamed model response.
 
 ## Manual authenticated verification still required
