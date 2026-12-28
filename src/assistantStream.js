@@ -1,3 +1,7 @@
+export function shouldUseCloudServices({ supabase, localModelReady }) {
+  return Boolean(supabase && !localModelReady);
+}
+
 export function filterCloudHistory(messages) {
   return (Array.isArray(messages) ? messages : [])
     .filter((item) => {
