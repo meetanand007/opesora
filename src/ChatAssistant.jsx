@@ -257,7 +257,7 @@ export default function ChatAssistant({ expenses, budget, supabase, authUser, on
       // Prefer authenticated cloud chat for signed-in users. Only chat messages and public
       // retrieval excerpts are sent; transaction rows and dashboard totals stay local.
       let cloudAiError = "";
-      if (supabase && !personal) {
+      if (supabase && !personal && !modelRef.current) {
         try {
           const result = await streamAssistantReply({
             supabase,
