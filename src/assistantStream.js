@@ -1,9 +1,10 @@
 export function filterCloudHistory(messages) {
   return (Array.isArray(messages) ? messages : [])
     .filter((item) => {
-      if (item?.role === "user") return true;
-      if (item?.role !== "assistant") return false;
-      return item.kind !== "personal" && !String(item.kind || "").startsWith("action");
+      if (!item || item.kind === "personal") return false;
+      if (item.role === "user") return true;
+      if (item.role !== "assistant") return false;
+      return !String(item.kind || "").startsWith("action");
     })
     .slice(-10)
     .map((item) => ({ role: item.role, content: item.text }));
