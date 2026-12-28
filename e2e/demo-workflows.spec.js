@@ -53,3 +53,17 @@ test("dashboard animations respect reduced-motion preferences", async ({ page })
   expect(motion.preference).toBe(true);
   expect(Number.parseFloat(motion.duration)).toBeLessThanOrEqual(0.001);
 });
+
+test("expense form supports the Other category", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /skip intro/i }).click();
+  await page.getByRole("button", { name: /add expense/i }).click();
+
+  await page.getByPlaceholder("e.g. Lunch, bus pass...").fill("Browser test miscellaneous");
+  await page.getByPlaceholder("0.00").fill("75");
+  await page.getByLabel("Category").selectOption("Other");
+  await page.getByRole("button", { name: /save expense/i }).click();
+
+  await expect(page.getByText("Browser test miscellaneous")).toBeVisible();
+  await expect(page.getByText("Other", { exact: true })).toBeVisible();
+});
