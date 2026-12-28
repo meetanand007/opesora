@@ -67,3 +67,25 @@ test("expense form supports the Other category", async ({ page }) => {
   await expect(page.getByText("Browser test miscellaneous")).toBeVisible();
   await expect(page.getByText("Other", { exact: true })).toBeVisible();
 });
+
+
+test("empty expense form explains required fields instead of silently ignoring save", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /skip intro/i }).click();
+  await page.getByRole("button", { name: /add expense/i }).click();
+  await page.getByRole("button", { name: /save expense/i }).click();
+  await expect(page.getByText("Enter what you spent on.")).toBeVisible();
+  await expect(page.getByText("Enter an amount greater than ₹0.")).toBeVisible();
+});
+
+test("expense dialog closes with Escape and browser back restores the previous page", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /skip intro/i }).click();
+  await page.getByRole("button", { name: /add expense/i }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.locator(".sidebar").getByRole("button", { name: "Transactions" }).click();
+  await expect(page).toHaveURL(/#transactions$/);
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "A little more clarity." })).toBeVisible();
+});
