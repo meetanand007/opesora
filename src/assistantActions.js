@@ -10,7 +10,7 @@ export function normalizeExpenseCategory(value) {
 export function parseExpenseDraftCommand(input) {
   if (typeof input !== "string") return null;
   const match = input.trim().match(
-    /^(?:please\\s+)?(?:add|record|log)\\s+(?:an?\\s+)?expense\\s+(.+?)\\s+(?:for|at)\\s+₹?\\s*(\\d+(?:\\.\\d{1,2})?)(?:\\s+(?:in|under)\\s+(food|travel|study|shopping|other))?\\s*[.!]?$/i
+    /^(?:please\s+)?(?:add|record|log)\s+(?:an?\s+)?expense\s+(.+?)\s+(?:for|at)\s+₹?\s*(\d+(?:\.\d{1,2})?)(?:\s+(?:in|under)\s+(food|travel|study|shopping|other))?\s*[.!]?$/i
   );
   if (!match) return null;
 
@@ -28,10 +28,10 @@ export function parseExpenseDraftCommand(input) {
 }
 
 const navigationTargets = [
-  { target: "Overview", pattern: /^(?:please\\s+)?(?:open|go to|show)\\s+(?:my\\s+)?(?:overview|dashboard)\\s*[.!]?$/i },
-  { target: "Transactions", pattern: /^(?:please\\s+)?(?:open|go to|show)\\s+(?:my\\s+)?(?:transactions|expenses)\\s*[.!]?$/i },
-  { target: "Budgets", pattern: /^(?:please\\s+)?(?:open|go to|show)\\s+(?:my\\s+)?budgets?\\s*[.!]?$/i },
-  { target: "Group split", pattern: /^(?:please\\s+)?(?:open|go to|show)\\s+(?:my\\s+)?(?:group split|groups)\\s*[.!]?$/i },
+  { target: "Overview", pattern: /^(?:please\s+)?(?:open|go to|show)\s+(?:my\s+)?(?:overview|dashboard)\s*[.!]?$/i },
+  { target: "Transactions", pattern: /^(?:please\s+)?(?:open|go to|show)\s+(?:my\s+)?(?:transactions|expenses)\s*[.!]?$/i },
+  { target: "Budgets", pattern: /^(?:please\s+)?(?:open|go to|show)\s+(?:my\s+)?budgets?\s*[.!]?$/i },
+  { target: "Group split", pattern: /^(?:please\s+)?(?:open|go to|show)\s+(?:my\s+)?(?:group split|groups)\s*[.!]?$/i },
 ];
 
 export function parseWorkspaceNavigationCommand(input) {
@@ -43,7 +43,7 @@ export function parseWorkspaceNavigationCommand(input) {
 export function parseOverallBudgetDraftCommand(input) {
   if (typeof input !== "string") return null;
   const match = input.trim().match(
-    /^(?:please\\s+)?(?:set|change|update)\\s+(?:my\\s+)?(?:overall\\s+)?monthly\\s+budget\\s+to\\s+₹?\\s*(\\d+(?:\\.\\d{1,2})?)\\s*[.!]?$/i
+    /^(?:please\s+)?(?:set|change|update)\s+(?:my\s+)?(?:overall\s+)?monthly\s+budget\s+to\s+₹?\s*(\d+(?:\.\d{1,2})?)\s*[.!]?$/i
   );
   if (!match) return null;
   const amount = Number(match[1]);
@@ -54,7 +54,7 @@ export function parseOverallBudgetDraftCommand(input) {
 export function parseExpenseEditDraftCommand(input) {
   if (typeof input !== "string") return null;
   const match = input.trim().match(
-    /^(?:please\\s+)?(?:edit|update|change)\\s+expense\\s+["']?(.+?)["']?\\s+to\\s+₹?\\s*(\\d+(?:\\.\\d{1,2})?)\\s*[.!]?$/i
+    /^(?:please\s+)?(?:edit|update|change)\s+expense\s+["']?(.+?)["']?\s+to\s+₹?\s*(\d+(?:\.\d{1,2})?)\s*[.!]?$/i
   );
   if (!match) return null;
   const title = match[1].trim().replace(/^["']|["']$/g, "");
@@ -66,7 +66,7 @@ export function parseExpenseEditDraftCommand(input) {
 export function parseExpenseDeleteCommand(input) {
   if (typeof input !== "string") return null;
   const match = input.trim().match(
-    /^(?:please\\s+)?delete\\s+expense\\s+["']?(.+?)["']?\\s*[.!]?$/i
+    /^(?:please\s+)?delete\s+expense\s+["']?(.+?)["']?\s*[.!]?$/i
   );
   if (!match) return null;
   const title = match[1].trim().replace(/^["']|["']$/g, "");
@@ -74,13 +74,12 @@ export function parseExpenseDeleteCommand(input) {
   return { title };
 }
 
-
 const budgetCategories = new Set(["food", "travel", "study", "shopping", "other"]);
 
 export function parseCategoryBudgetDraftCommand(input) {
   if (typeof input !== "string") return null;
   const match = input.trim().match(
-    /^(?:please\\s+)?(?:set|change|update)\\s+(?:my\\s+)?(food|travel|study|shopping|other)\\s+budget\\s+to\\s+₹?\\s*(\\d+(?:\\.\\d{1,2})?)\\s*[.!]?$/i
+    /^(?:please\s+)?(?:set|change|update)\s+(?:my\s+)?(food|travel|study|shopping|other)\s+budget\s+to\s+₹?\s*(\d+(?:\.\d{1,2})?)\s*[.!]?$/i
   );
   if (!match) return null;
   const category = match[1].toLowerCase();
@@ -95,9 +94,9 @@ export function parseCategoryBudgetDraftCommand(input) {
 export function getExpenseDeleteOutcomeMessage(title, outcome) {
   const label = typeof title === "string" ? title.trim() : "";
   if (!label) return "I couldn't identify the expense. Nothing was changed.";
-  if (outcome === "deleted") return `“${label}” was deleted after your confirmation.`;
+  if (outcome === "deleted") return \`“\${label}” was deleted after your confirmation.\`;
   if (outcome === "cancelled") return "Deletion cancelled. Your transaction is unchanged.";
-  if (outcome === "not-found") return `I couldn't find exactly one expense titled “${label}”. No transaction was changed.`;
-  if (outcome === "failed") return `I couldn't verify deletion of “${label}”. It remains in your transaction list; please sync and try again.`;
-  return `I couldn't complete the deletion of “${label}”. Your transaction was not confirmed as deleted.`;
+  if (outcome === "not-found") return \`I couldn't find exactly one expense titled “\${label}”. No transaction was changed.\`;
+  if (outcome === "failed") return \`I couldn't verify deletion of “\${label}”. It remains in your transaction list; please sync and try again.\`;
+  return \`I couldn't complete the deletion of “\${label}”. Your transaction was not confirmed as deleted.\`;
 }
