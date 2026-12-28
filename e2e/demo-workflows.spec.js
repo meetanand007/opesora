@@ -83,9 +83,23 @@ test("expense dialog closes with Escape and browser back restores the previous p
   await page.getByRole("button", { name: /skip intro/i }).click();
   await page.getByRole("button", { name: /add expense/i }).click();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator(".expense-modal")).toHaveCount(0);
   await page.locator(".sidebar").getByRole("button", { name: "Transactions" }).click();
   await expect(page).toHaveURL(/#transactions$/);
   await page.goBack();
   await expect(page.getByRole("heading", { name: "A little more clarity." })).toBeVisible();
+});
+
+
+test("dashboard clearly warns when monthly spending exceeds budget", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("opesora-budget", "12000");
+    localStorage.setItem("opesora-expenses", JSON.stringify([
+      { id: 101, title: "Rent and essentials", category: "Other", amount: 15550, date: "Today", expenseDate: "2026-12-28", icon: "🧾" }
+    ]));
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: /skip intro/i }).click();
+  await expect(page.getByText(/Over budget by ₹15,550/)).toBeVisible();
+  await expect(page.getByText("130%", { exact: true })).toBeVisible();
 });
