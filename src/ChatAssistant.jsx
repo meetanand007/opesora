@@ -3,7 +3,7 @@ import { ArrowUpRight, Bot, BookOpen, LoaderCircle, Send, Sparkles, Cpu, Plus } 
 import { loadLocalAssistant } from "./localAi";
 import { getCurrentMonthExpenses } from "./finance.js";
 import { safeExternalUrl } from "./safeExternalUrl.js";
-import { buildKnowledgeFallback } from "./assistantResponses.js";
+import { buildKnowledgeFallback, localConversationReply } from "./assistantResponses.js";
 import { localKnowledgeAnswer } from "./localKnowledge.js";
 import { streamAssistantReply, filterCloudHistory } from "./assistantStream.js";
 import { parseExpenseDraftCommand, parseWorkspaceNavigationCommand, parseOverallBudgetDraftCommand, parseExpenseEditDraftCommand, parseExpenseDeleteCommand, parseCategoryBudgetDraftCommand, getExpenseDeleteOutcomeMessage, normalizeExpenseCategory } from "./assistantActions.js";
@@ -198,6 +198,12 @@ export default function ChatAssistant({ expenses, budget, supabase, authUser, on
           text: `I've prepared this expense for your review: ${expenseDraft.title} · ₹${expenseDraft.amount} · ${expenseDraft.category}. Check the details and tap Save expense to confirm it.`,
           kind: "action-draft"
         }]);
+        return;
+      }
+
+      const casualReply = localConversationReply(question);
+      if (casualReply) {
+        setMessages((items) => [...items, { role: "assistant", text: casualReply, kind: "generated" }]);
         return;
       }
 
