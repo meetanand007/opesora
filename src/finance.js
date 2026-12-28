@@ -22,6 +22,19 @@ export function parsePositiveBudget(value, fallback = 12000) {
 }
 
 
+export function formatExpenseDate(expense, now = new Date()) {
+  const value = expense?.expenseDate ?? expense?.expense_date ?? expense?.date;
+  if (value === "Today" || value === "Yesterday") return value;
+  if (!isValidDateKey(value)) return "Date unavailable";
+  const [year, month, day] = value.split("-").map(Number);
+  const target = new Date(year, month - 1, day);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const difference = Math.round((today - target) / 86400000);
+  if (difference === 0) return "Today";
+  if (difference === 1) return "Yesterday";
+  return target.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: year === now.getFullYear() ? undefined : "numeric" });
+}
+
 export function localDateKey(date = new Date()) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");

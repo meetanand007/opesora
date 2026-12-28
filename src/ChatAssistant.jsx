@@ -227,7 +227,7 @@ export default function ChatAssistant({ expenses, budget, supabase, authUser, on
         context = sources.map((item, index) => `[Offline source ${index + 1}: ${item.title} | ${item.source}]\n${item.excerpt}`).join("\n\n");
         if (!context) context = "No verified local reference matches this question. Do not invent facts, policies, or sources.";
 
-        if (supabase) {
+        if (supabase && !modelRef.current) {
           try {
             const { data, error: invokeError } = await supabase.functions.invoke("opesora-knowledge-search", {
               body: { query: question, match_count: 4 }
@@ -257,7 +257,7 @@ export default function ChatAssistant({ expenses, budget, supabase, authUser, on
       // Prefer authenticated cloud chat for signed-in users. Only chat messages and public
       // retrieval excerpts are sent; transaction rows and dashboard totals stay local.
       let cloudAiError = "";
-      if (supabase && !personal) {
+      if (supabase && !personal && !modelRef.current) {
         try {
           const result = await streamAssistantReply({
             supabase,
@@ -401,7 +401,7 @@ export default function ChatAssistant({ expenses, budget, supabase, authUser, on
             <input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Ask about your budget, UPI safety, saving..." aria-label="Ask Opesora"/>
             <button type="submit" disabled={!draft.trim() || busy} aria-label="Send message"><Send size={17}/></button>
           </form>
-          <p className="chat-disclaimer">Educational information only. Never share passwords, OTPs or UPI PINs. Your dashboard totals and transaction records stay in this browser. Chat messages and public excerpts go to the free NVIDIA model, whose provider may retain prompts and replies for model improvement. Never include passwords, OTPs, UPI PINs or identifying bank details.</p>
+          <p className="chat-disclaimer">Educational information only. Never share passwords, OTPs or UPI PINs. Your dashboard totals and transaction records stay in this browser. {modelStatus === "ready" ? "With on-device AI enabled, your questions and retrieved reference excerpts are processed locally in this browser." : "Chat messages and public excerpts go to the free NVIDIA model, whose provider may retain prompts and replies for model improvement."} Never include passwords, OTPs, UPI PINs or identifying bank details.</p>
         </div>
         <aside className="assistant-side">
           <article className="panel model-panel">

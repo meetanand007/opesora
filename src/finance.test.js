@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { splitEqualAmount, isCurrentMonthExpense, calculateGroupBalances, getMonthlySpendingInsights, getCurrentMonthExpenses, isValidCloudExpenseRecord, isValidLocalExpenseRecord, filterValidLocalExpenseRecords, requiresLocalExpenseRecovery, isValidCloudCategoryBudgetRecord, isValidCloudGroupRecord, isValidCloudGroupExpenseRecord, isValidCloudGroupShareRecord, groupSharesMatchExpenses, localDateKey, parsePositiveBudget } from "./finance.js";
+import { splitEqualAmount, isCurrentMonthExpense, calculateGroupBalances, getMonthlySpendingInsights, getCurrentMonthExpenses, isValidCloudExpenseRecord, isValidLocalExpenseRecord, filterValidLocalExpenseRecords, requiresLocalExpenseRecovery, isValidCloudCategoryBudgetRecord, isValidCloudGroupRecord, isValidCloudGroupExpenseRecord, isValidCloudGroupShareRecord, groupSharesMatchExpenses, localDateKey, parsePositiveBudget, formatExpenseDate } from "./finance.js";
 
 test("splits ₹100 across three people without losing paise", () => {
   const shares = splitEqualAmount(100, ["Aarav", "Diya", "You"], "Aarav");
@@ -247,4 +247,13 @@ test("validates cloud split records and reconciles every bill to its shares", ()
   assert.equal(groupSharesMatchExpenses(rows, [shares[0]]), false);
   assert.equal(groupSharesMatchExpenses(rows, [shares[0], { ...shares[1], share_amount: 40 }]), false);
   assert.equal(groupSharesMatchExpenses(rows, [shares[0], { ...shares[1], person_name: "Aarav" }]), false);
+});
+
+
+test("formats expense dates dynamically", () => {
+ const now = new Date(2027, 0, 3, 12);
+ assert.equal(formatExpenseDate({ expenseDate: "2027-01-03" }, now), "Today");
+ assert.equal(formatExpenseDate({ expense_date: "2027-01-02" }, now), "Yesterday");
+ assert.equal(formatExpenseDate({ expenseDate: "2026-12-28" }, now), "28 Dec 2026");
+ assert.equal(formatExpenseDate({ date: "not-a-date" }, now), "Date unavailable");
 });
