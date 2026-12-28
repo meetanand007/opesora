@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 async function openGroups(page) {
   await page.goto("/");
-  await page.getByRole("button", { name: /skip intro/i }).click();
+  await page.locator(".opesora-intro").waitFor({ state: "hidden" });
   const navigation = page.viewportSize().width <= 640
     ? page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Groups" })
     : page.locator(".sidebar").getByRole("button", { name: "Group split" });
