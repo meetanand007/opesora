@@ -7,9 +7,9 @@ import { supabase } from "./supabaseClient";
 import { getMonthlySpendingInsights, isValidCloudExpenseRecord, filterValidLocalExpenseRecords, requiresLocalExpenseRecovery, localDateKey, parsePositiveBudget, formatExpenseDate } from "./finance.js";
 import { parseBankStatementCsv } from "./csvImport.js";
 import {
-  ArrowDownLeft, ArrowUpRight, Bell, ChevronDown, CircleHelp,
-  CreditCard, LayoutDashboard, Plus, Search, Settings2, Sparkles,
-  Target, Users, Wallet, X, PiggyBank, TrendingUp, Bot, Pencil, Trash2
+  ArrowDownLeft, ArrowUpRight, ChevronDown, CircleHelp,
+  CreditCard, LayoutDashboard, Plus, Search, Sparkles,
+  Target, Users, Wallet, X, PiggyBank, TrendingUp, Pencil, Trash2
 } from "lucide-react";
 
 const seedToday = localDateKey();
@@ -614,7 +614,7 @@ export default function App() {
       </aside>
 
       <main className="main-content">
-        <header className="topbar"><div className="mobile-brand"><span className="brand-mark">o</span> opesora<span className="brand-dot">.</span></div><div className="breadcrumb">Your workspace <span>/</span> <b>{activeNav}</b></div><div className="top-actions"><span className="demo-pill"><i/> {authUser ? (cloudStatus || "CLOUD SYNC") : cloudStatus === "SESSION ISSUE" || cloudStatus === "LOCAL SAVE ISSUE" ? cloudStatus : "DEMO MODE"}</span><span className="icon-button" aria-hidden="true"><Bell size={18}/></span><button className="account-chip" onClick={() => authUser ? signOut() : setShowAuth(true)}>{authUser ? "Sign out" : "Sign in"}</button></div></header>
+        <header className="topbar"><div className="mobile-brand"><span className="brand-mark">o</span> opesora<span className="brand-dot">.</span></div><div className="breadcrumb">Your workspace <span>/</span> <b>{activeNav}</b></div><div className="top-actions"><span className="demo-pill"><i/> {authUser ? (cloudStatus || "CLOUD SYNC") : cloudStatus === "SESSION ISSUE" || cloudStatus === "LOCAL SAVE ISSUE" ? cloudStatus : "DEMO MODE"}</span><button className="account-chip" onClick={() => authUser ? signOut() : setShowAuth(true)}>{authUser ? "Sign out" : "Sign in"}</button></div></header>
 
         {cloudError && (authUser || cloudStatus === "SESSION ISSUE" || cloudStatus === "LOCAL SAVE ISSUE") && <div className="cloud-error-banner" role="alert"><span>{cloudError}</span>{cloudCanRetry && <button type="button" onClick={() => setCloudRetry((value) => value + 1)}>Retry sync</button>}</div>}
 
@@ -661,16 +661,6 @@ export default function App() {
           <article className="panel budget-panel"><div className="panel-heading"><div><h2>Monthly budget</h2><p>A plan, not a restriction</p></div><span className="budget-symbol"><Target size={18}/></span></div><div className="budget-number">{money(budget)}</div><div className="budget-caption">Your monthly spending limit</div><div className="budget-bar"><div style={{ width: `${Math.min(100, spent / budget * 100)}%` }}/></div><div className="budget-legend"><span><i className="legend-spent"/> Spent <b>{money(spent)}</b></span><span><i className="legend-left"/> Left <b>{money(Math.max(0, budget-spent))}</b></span></div><label className="budget-edit">Adjust budget<input type="number" min="0.01" step="0.01" value={budgetDraft} onChange={(e) => setBudgetDraft(e.target.value)} onBlur={() => saveBudget()}/></label></article></section>
         </>}</> : activeNav === "Budgets" ? <Suspense fallback={<div className="assistant-loading" role="status">Opening your budgets…</div>}><BudgetsPage key={authUser?.id ?? "demo"} authUser={authUser} supabase={supabase} budget={budget} budgetDraft={budgetDraft} setBudgetDraft={setBudgetDraft} expenses={expenses} saveOverallBudget={saveBudget} categoryBudgetDraft={categoryBudgetDraft} onClearCategoryBudgetDraft={() => setCategoryBudgetDraft(null)}/></Suspense> : <Suspense fallback={<div className="assistant-loading" role="status">Opening your group split…</div>}><GroupSplitPage key={authUser?.id ?? "demo"} authUser={authUser} supabase={supabase}/></Suspense>}
 
-        {activeNav === "Overview" && <button
-          type="button"
-          className="assistant-fab"
-          onClick={() => setActiveNav("AI assistant")}
-          aria-label="Open Opesora AI assistant"
-          title="Chat with Opesora"
-        >
-          <span className="assistant-fab-icon"><Bot size={19}/><span aria-hidden="true">✦</span></span>
-          <span className="assistant-fab-label">Ask Opesora</span>
-        </button>}
         <footer className="footer"><span>© 2026 Opesora</span><span>Built for student life in India <span className="footer-star">✳</span></span></footer>
       </main>
 
