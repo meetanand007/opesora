@@ -5,7 +5,7 @@ const BudgetsPage = lazy(() => import("./WorkspacePages").then((module) => ({ de
 const GroupSplitPage = lazy(() => import("./WorkspacePages").then((module) => ({ default: module.GroupSplitPage })));
 import { supabase } from "./supabaseClient";
 import { getMonthlySpendingInsights, isValidCloudExpenseRecord, filterValidLocalExpenseRecords, requiresLocalExpenseRecovery, localDateKey, parsePositiveBudget, formatExpenseDate } from "./finance.js";
-import { parseBankStatementCsv } from "./csvImport.js";
+import { parseBankStatementCsv, removeExistingStatementDuplicates } from "./csvImport.js";
 import {
   ArrowDownLeft, ArrowUpRight, ChevronDown, CircleHelp,
   CreditCard, LayoutDashboard, Plus, Search, Sparkles,
@@ -358,19 +358,7 @@ export default function App() {
     try {
       if (file.size > 2 * 1024 * 1024) throw new Error("CSV files must be smaller than 2 MB.");
       const parsed = parseBankStatementCsv(await file.text());
-      const keyFor = (item) => [item.expenseDate || item.expense_date, item.title.trim().toLowerCase(), Number(item.amount).toFixed(2)].join("|");
-      const seen = new Set(expenses.map(keyFor));
-      const transactions = [];
-      let duplicates = 0;
-      for (const item of parsed.transactions) {
-        const key = keyFor(item);
-        if (seen.has(key)) {
-          duplicates += 1;
-          continue;
-        }
-        seen.add(key);
-        transactions.push(item);
-      }
+      const { transactions, duplicates } = removeExistingStatementDuplicates(parsed.transactions, expenses);
       setStatementPreview({ filename: file.name, transactions, duplicates, skipped: parsed.skipped });
       setStatementError("");
     } catch (error) {
