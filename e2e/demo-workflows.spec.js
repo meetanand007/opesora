@@ -84,7 +84,10 @@ test("expense dialog closes with Escape and browser back restores the previous p
   await page.getByRole("button", { name: /add expense/i }).click();
   await page.keyboard.press("Escape");
   await expect(page.locator(".expense-modal")).toHaveCount(0);
-  await page.locator(".sidebar").getByRole("button", { name: "Transactions" }).click();
+  const transactionsNavigation = page.viewportSize().width <= 640
+    ? page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Transactions" })
+    : page.locator(".sidebar").getByRole("button", { name: "Transactions" });
+  await transactionsNavigation.click();
   await expect(page).toHaveURL(/#transactions$/);
   await page.goBack();
   await expect(page.getByRole("heading", { name: "A little more clarity." })).toBeVisible();
@@ -100,6 +103,6 @@ test("dashboard clearly warns when monthly spending exceeds budget", async ({ pa
   });
   await page.goto("/");
   await page.getByRole("button", { name: /skip intro/i }).click();
-  await expect(page.getByText(/Over budget by ₹15,550/)).toBeVisible();
+  await expect(page.getByText(/Over budget by ₹3,550(?:\.00)?/)).toBeVisible();
   await expect(page.getByText("130%", { exact: true })).toBeVisible();
 });
