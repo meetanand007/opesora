@@ -4,7 +4,7 @@ const ChatAssistant = lazy(() => import("./ChatAssistant"));
 const BudgetsPage = lazy(() => import("./WorkspacePages").then((module) => ({ default: module.BudgetsPage })));
 const GroupSplitPage = lazy(() => import("./WorkspacePages").then((module) => ({ default: module.GroupSplitPage })));
 import { supabase } from "./supabaseClient";
-import { getMonthlySpendingInsights, isValidCloudExpenseRecord, filterValidLocalExpenseRecords, requiresLocalExpenseRecovery, localDateKey, parsePositiveBudget } from "./finance.js";
+import { getMonthlySpendingInsights, isValidCloudExpenseRecord, filterValidLocalExpenseRecords, requiresLocalExpenseRecovery, localDateKey, parsePositiveBudget, formatExpenseDate } from "./finance.js";
 import { parseBankStatementCsv } from "./csvImport.js";
 import {
   ArrowDownLeft, ArrowUpRight, Bell, ChevronDown, CircleHelp,
@@ -592,11 +592,11 @@ export default function App() {
         <a className="brand" href="#" onClick={() => setActiveNav("Overview")}><span className="brand-mark">o</span><span>opesora<span className="brand-dot">.</span></span></a>
         <div className="workspace-label">YOUR MONEY SPACE</div>
         <nav>{nav.map(({ label, icon: Icon }) => <button key={label} className={activeNav === label ? "nav-item active" : "nav-item"} onClick={() => setActiveNav(label)}><Icon size={18}/>{label}</button>)}</nav>
-        <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><strong>Need a hand?</strong><span>Small steps make a big difference.</span></div><div className="profile" aria-label={authUser ? `Signed in as ${accountLabel}` : "Demo workspace"}><div className="avatar">{accountLabel.charAt(0).toUpperCase()}</div><span><b>{accountLabel}</b><small>{authUser?.email || "Demo workspace"}</small></span><Settings2 size={17}/></div></div>
+        <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><strong>Need a hand?</strong><span>Small steps make a big difference.</span></div><div className="profile" aria-label={authUser ? `Signed in as ${accountLabel}` : "Demo workspace"}><div className="avatar">{accountLabel.charAt(0).toUpperCase()}</div><span><b>{accountLabel}</b><small>{authUser?.email || "Demo workspace"}</small></span></div></div>
       </aside>
 
       <main className="main-content">
-        <header className="topbar"><div className="mobile-brand"><span className="brand-mark">o</span> opesora<span className="brand-dot">.</span></div><div className="breadcrumb">Your workspace <span>/</span> <b>{activeNav}</b></div><div className="top-actions"><span className="demo-pill"><i/> {authUser ? (cloudStatus || "CLOUD SYNC") : cloudStatus === "SESSION ISSUE" || cloudStatus === "LOCAL SAVE ISSUE" ? cloudStatus : "DEMO MODE"}</span><button className="icon-button" aria-label="Notifications"><Bell size={18}/></button><button className="account-chip" onClick={() => authUser ? signOut() : setShowAuth(true)}>{authUser ? "Sign out" : "Sign in"}</button></div></header>
+        <header className="topbar"><div className="mobile-brand"><span className="brand-mark">o</span> opesora<span className="brand-dot">.</span></div><div className="breadcrumb">Your workspace <span>/</span> <b>{activeNav}</b></div><div className="top-actions"><span className="demo-pill"><i/> {authUser ? (cloudStatus || "CLOUD SYNC") : cloudStatus === "SESSION ISSUE" || cloudStatus === "LOCAL SAVE ISSUE" ? cloudStatus : "DEMO MODE"}</span><span className="icon-button" aria-hidden="true"><Bell size={18}/></span><button className="account-chip" onClick={() => authUser ? signOut() : setShowAuth(true)}>{authUser ? "Sign out" : "Sign in"}</button></div></header>
 
         {cloudError && (authUser || cloudStatus === "SESSION ISSUE" || cloudStatus === "LOCAL SAVE ISSUE") && <div className="cloud-error-banner" role="alert"><span>{cloudError}</span>{cloudCanRetry && <button type="button" onClick={() => setCloudRetry((value) => value + 1)}>Retry sync</button>}</div>}
 
