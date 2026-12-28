@@ -78,6 +78,8 @@ test("chat API verifies the session and streams a tool-enabled gateway response"
       assert.equal(payload.model, "nvidia/nemotron-3.5-lightning-free");
       assert.equal(payload.stream, true);
       assert.ok(payload.tools.some((tool) => tool.function.name === "prepare_expense"));
+      const expenseTool = payload.tools.find((tool) => tool.function.name === "prepare_expense");
+      assert.deepEqual(expenseTool.function.parameters.properties.category.enum, ["Food", "Travel", "Study", "Shopping", "Other"]);
       assert.equal(payload.parallel_tool_calls, false);
       return {
         ok: true,
