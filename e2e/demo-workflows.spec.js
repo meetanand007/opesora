@@ -111,13 +111,9 @@ test("expense dates remain tied to their calendar date instead of staying Today"
   await page.addInitScript(() => {
     const oldDate = new Date();
     oldDate.setDate(oldDate.getDate() - 6);
-    const expenseDate = [
-      oldDate.getFullYear(),
-      String(oldDate.getMonth() + 1).padStart(2, "0"),
-      String(oldDate.getDate()).padStart(2, "0"),
-    ].join("-");
+    oldDate.setHours(12, 0, 0, 0);
     localStorage.setItem("opesora-expenses", JSON.stringify([
-      { id: 301, title: "Date regression check", category: "Food", amount: 90, date: "Today", expenseDate, icon: "🍜" }
+      { id: oldDate.getTime(), title: "Date regression check", category: "Food", amount: 90, date: "Today", icon: "🍜" }
     ]));
   });
   await page.goto("/");
