@@ -257,3 +257,15 @@ test("formats expense dates dynamically", () => {
  assert.equal(formatExpenseDate({ expenseDate: "2026-12-28" }, now), "28 Dec 2026");
  assert.equal(formatExpenseDate({ date: "not-a-date" }, now), "Date unavailable");
 });
+
+test("recovers the original date from legacy timestamp IDs instead of freezing relative labels", () => {
+  const now = new Date(2027, 0, 3, 12);
+  const oldTodayRecord = { id: new Date(2026, 11, 28, 9).getTime(), date: "Today" };
+  const oldYesterdayRecord = { id: new Date(2026, 11, 27, 18).getTime(), date: "Yesterday" };
+  assert.equal(formatExpenseDate(oldTodayRecord, now), "28 Dec 2026");
+  assert.equal(formatExpenseDate(oldYesterdayRecord, now), "27 Dec 2026");
+  assert.equal(isCurrentMonthExpense(oldTodayRecord, now), false);
+  assert.equal(isCurrentMonthExpense(oldYesterdayRecord, now), false);
+  assert.equal(formatExpenseDate({ id: 1, date: "Today" }, now), "Today");
+  assert.equal(isCurrentMonthExpense({ id: 1, date: "Today" }, now), true);
+});
