@@ -45,6 +45,31 @@ export const assistantTools = [
   { type: "function", function: { name: "navigate_to_page", description: "Navigate to an Opesora page without changing data.", strict: true, parameters: { type: "object", additionalProperties: false, properties: { page: { type: "string", enum: ["Overview", "Transactions", "Budgets", "Group split", "AI assistant"] } }, required: ["page"] } } }
 ];
 
+export function getCasualReply(question) {
+  const text = String(question || "").trim().toLowerCase().replace(/[.!?,]+$/g, "");
+  if (/^(hi|hii+|hello|hey|heyy+|hiya|yo|good morning|good afternoon|good evening)$/.test(text)) {
+    return "Hey! 👋 I'm here. You can ask me about your budget, spending, saving, or Indian payment safety. I can also help prepare expense and budget changes for you to review.";
+  }
+  if (/^(thanks|thank you|thankyou|thx)$/.test(text)) {
+    return "You're welcome! 😊 What would you like to work on next?";
+  }
+  if (/^(who are you|what are you)$/.test(text)) {
+    return "I'm Opesora, your student-friendly money companion. I can explain financial topics, help review your budget, and prepare changes for your approval.";
+  }
+  return "";
+}
+
+function sendEventStream(res, text) {
+  res.statusCode = 200;
+  res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+  res.setHeader("Cache-Control", "no-cache, no-transform");
+  res.setHeader("Connection", "keep-alive");
+  res.setHeader("X-Accel-Buffering", "no");
+  res.write("data: " + JSON.stringify({ choices: [{ delta: { content: text } }] }) + "\\n\\n");
+  res.write("data: [DONE]\\n\\n");
+  res.end();
+}
+
 function sendJson(res, status, payload) {
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -125,6 +150,10 @@ export default async function handler(req, res) {
     return sendJson(res, 400, { error: "Send a message before asking Opesora AI." });
   }
 
+  // Greetings and simple conversational turns should never depend on a third-party model.
+  const casualReply = getCasualReply(messages[messages.length - 1].content);
+  if (casualReply) return sendEventStream(res, casualReply);
+
   // Vercel injects a short-lived project OIDC token into each Function invocation.
   // A manually configured AI_GATEWAY_API_KEY is supported for non-Vercel environments.
   const gatewayToken = process.env.AI_GATEWAY_API_KEY || req.headers["x-vercel-oidc-token"] || process.env.VERCEL_OIDC_TOKEN;
@@ -161,13 +190,16 @@ export default async function handler(req, res) {
 
   if (!upstream.ok || !upstream.body) {
     const detail = await upstream.text().catch(() => "");
+    const providerVerificationRequired = upstream.status === 403 && /customer_verification_required|add a credit card|credit card/i.test(detail);
     const message = upstream.status === 429
       ? "The free AI model is busy right now. Please wait a moment and retry."
-      : upstream.status === 403
-        ? "The selected model is not available on the current free AI tier."
-        : "The AI service couldn't complete this reply. Please try again.";
+      : providerVerificationRequired
+        ? "Cloud AI is temporarily unavailable because the provider requires account verification. No card is needed for Opesora's on-device mode: enable On-device AI to get generated answers, or ask a supported budget or UPI question for a grounded offline response."
+        : upstream.status === 403
+          ? "The AI provider denied this request. Try the on-device assistant instead."
+          : "The AI service couldn't complete this reply. Please try again.";
     console.error("Opesora AI Gateway request failed:", upstream.status, detail.slice(0, 500));
-    return sendJson(res, upstream.status === 429 ? 429 : 502, { error: message });
+    return sendJson(res, upstream.status === 429 ? 429 : providerVerificationRequired ? 503 : 502, { error: message });
   }
 
   res.statusCode = 200;
