@@ -200,6 +200,14 @@ export default function ChatAssistant({ expenses, budget, supabase, authUser, on
 
       const monthExpenses = getCurrentMonthExpenses(expenses);
       const personal = personalAnswer(question, monthExpenses, budget);
+      if (personal) {
+        // Keep both sides of a private dashboard calculation out of future cloud chat history.
+        setMessages((items) => items.map((item, index) =>
+          index === items.length - 1 && item.role === "user" && item.text === question
+            ? { ...item, kind: "personal" }
+            : item
+        ));
+      }
       let context = personal ? personalContext(monthExpenses, budget) + "\n\nCalculated answer: " + personal : "";
       let sources = [];
       let offlineAnswer = null;
