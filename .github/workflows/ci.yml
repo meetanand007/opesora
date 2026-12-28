@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - feature/chatgpt-style-ai-foundation
       - test/browser-agent-visual-harness
   pull_request:
     branches:
