@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - test/browser-agent-visual-harness
   pull_request:
     branches:
       - main

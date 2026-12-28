@@ -102,7 +102,7 @@ test("chat API verifies the session and streams a tool-enabled gateway response"
         origin: "https://opesora.vercel.app",
         authorization: "Bearer test-user-token"
       },
-      body: { messages: [{ role: "user", content: "Hello" }], context: "Public RBI excerpt" }
+      body: { messages: [{ role: "user", content: "Explain UPI payment safety" }], context: "Public RBI excerpt" }
     }, response);
 
     assert.equal(response.statusCode, 200);
