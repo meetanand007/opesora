@@ -31,7 +31,7 @@ function personalAnswer(question, expenses, budget) {
   if (/budget.*(left|remaining)|remaining.*budget|left in.*budget/.test(q)) {
     return `You have ${money(remaining)} left from your ${money(budget)} monthly budget, based on ${money(spent)} in recorded expenses.`;
   }
-  const category = ["food", "travel", "study", "shopping"].find((name) => q.includes(name));
+  const category = ["food", "travel", "study", "shopping", "other"].find((name) => q.includes(name));
   if (category && /(spent|expense|how much|total)/.test(q)) {
     const rows = expenses.filter((item) => String(item.category).toLowerCase() === category);
     const total = rows.reduce((sum, item) => sum + Number(item.amount || 0), 0);
