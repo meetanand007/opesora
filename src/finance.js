@@ -22,6 +22,36 @@ export function parsePositiveBudget(value, fallback = 12000) {
 }
 
 
+function resolveExpenseDateKey(expense, now = new Date()) {
+  let value = expense?.expenseDate ?? expense?.expense_date ?? expense?.date;
+  if (value === "Today" || value === "Yesterday") {
+    // Older local records stored relative labels only. Their numeric IDs were created with Date.now(),
+    // so recover the original calendar date instead of letting "Today" remain frozen forever.
+    const legacyTimestamp = Number(expense?.id);
+    if (Number.isSafeInteger(legacyTimestamp) && legacyTimestamp >= 1_000_000_000_000 && legacyTimestamp <= 8_640_000_000_000_000) {
+      const createdAt = new Date(legacyTimestamp);
+      if (!Number.isNaN(createdAt.getTime())) return localDateKey(createdAt);
+    }
+    if (value === "Today") return localDateKey(now);
+    const yesterday = new Date(now);
+    yesterday.setDate(yesterday.getDate() - 1);
+    return localDateKey(yesterday);
+  }
+  return isValidDateKey(value) ? value : null;
+}
+
+export function formatExpenseDate(expense, now = new Date()) {
+  const value = resolveExpenseDateKey(expense, now);
+  if (!value) return "Date unavailable";
+  const [year, month, day] = value.split("-").map(Number);
+  const target = new Date(year, month - 1, day);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const difference = Math.round((today - target) / 86400000);
+  if (difference === 0) return "Today";
+  if (difference === 1) return "Yesterday";
+  return target.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: year === now.getFullYear() ? undefined : "numeric" });
+}
+
 export function localDateKey(date = new Date()) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -129,14 +159,8 @@ export function requiresLocalExpenseRecovery(savedValue) {
 export function isCurrentMonthExpense(expense, now = new Date()) {
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, "0");
-  const today = localDateKey(now);
-  const yesterdayDate = new Date(now);
-  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-  const yesterday = localDateKey(yesterdayDate);
-  let expenseDate = expense?.expenseDate || expense?.expense_date || expense?.date;
-  if (expenseDate === "Today") expenseDate = today;
-  if (expenseDate === "Yesterday") expenseDate = yesterday;
-  if (!isValidDateKey(expenseDate)) return false;
+  const expenseDate = resolveExpenseDateKey(expense, now);
+  if (!expenseDate) return false;
   return expenseDate.slice(0, 7) === `${year}-${month}`;
 }
 

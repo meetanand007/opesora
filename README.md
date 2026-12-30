@@ -26,7 +26,19 @@ The assistant supports a small, explicit set of local workspace commands. Exampl
 
 Edit and delete commands require one exact, unique transaction title. Ambiguous matches are rejected. The assistant does not execute arbitrary code or accept bulk/destructive commands.
 
-See [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md) for the automated checks, manual authenticated verification steps, and current release gates.
+See [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md) for the automated checks, manual authenticated verification steps, and current release gates. See [`docs/BANK_CONNECTIVITY.md`](docs/BANK_CONNECTIVITY.md) for the India Account Aggregator feasibility assessment and the safe CSV-first roadmap.
+
+## Cloud AI chat
+
+The signed-in assistant can use a streaming conversational model through the Vercel AI Gateway. The default model is `nvidia/nemotron-3.5-lightning-free`; change it with the server-only `OPESORA_AI_MODEL` setting if a reviewed alternative is needed. The chat API verifies the caller's Supabase access token before using the gateway and limits message size and request frequency.
+
+Enable OpenID Connect token generation for the Opesora Vercel project (Project Settings → Security → OIDC Tokens). The Vercel Function reads the short-lived `x-vercel-oidc-token` header per request, so no AI provider key is placed in browser code. For local Vercel development, use `vercel env pull` and keep the generated environment file out of version control. An `AI_GATEWAY_API_KEY` can be supplied as a server-only alternative when running outside Vercel.
+
+Conversation history is saved locally in the current browser, separated by signed-in user, and can be cleared with New chat. It is not stored in a new cloud table.
+
+The cloud model receives the conversation history and retrieved public financial-education excerpts. Expense rows, bank statements, balances, and dashboard totals are not sent to the model; local personal-calculation replies are filtered out of cloud conversation history. The selected NVIDIA provider does not advertise zero-data-retention or a no-training guarantee, so users should not include passwords, OTPs, UPI PINs, account identifiers, or other sensitive details in chat.
+
+The model can request a fixed allowlist of app actions: prepare an expense, prepare an overall/category budget, prepare an expense edit, request deletion, or navigate to an app page. The browser validates every argument and uses the existing UI flows. Expense and budget changes remain drafts until the user taps Save; deletion requires the app's explicit confirmation prompt. The model cannot call arbitrary APIs or write directly to the database. The optional on-device model and curated offline guidance remain available when cloud AI is unavailable. Free-model availability and rate limits are controlled by Vercel AI Gateway; do not switch to a paid model or purchase credits without reviewing the cost first.
 
 ## Run locally
 

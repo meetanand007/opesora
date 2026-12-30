@@ -4,9 +4,13 @@ on:
   push:
     branches:
       - main
+      - feature/chatgpt-style-ai-foundation
+      - qa/fix-report-issues
+      - test/browser-agent-visual-harness
   pull_request:
     branches:
       - main
+      - feature/chatgpt-style-ai-foundation
   workflow_dispatch:
 
 permissions:

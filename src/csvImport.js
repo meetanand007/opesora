@@ -155,3 +155,35 @@ export function parseBankStatementCsv(input) {
 
   return { transactions: imported, skipped };
 }
+
+function transactionKey(item) {
+  return [
+    item.expenseDate || item.expense_date,
+    String(item.title || item.note || "").trim().toLocaleLowerCase("en-IN"),
+    Number(item.amount).toFixed(2),
+  ].join("|");
+}
+
+// Treat existing transactions as a multiset: two genuinely separate purchases
+// can share a date, merchant and amount, so a Set would discard valid rows.
+export function removeExistingStatementDuplicates(imported, existing) {
+  const existingCounts = new Map();
+  for (const item of existing || []) {
+    const key = transactionKey(item);
+    existingCounts.set(key, (existingCounts.get(key) || 0) + 1);
+  }
+
+  const transactions = [];
+  let duplicates = 0;
+  for (const item of imported || []) {
+    const key = transactionKey(item);
+    const count = existingCounts.get(key) || 0;
+    if (count > 0) {
+      duplicates += 1;
+      existingCounts.set(key, count - 1);
+    } else {
+      transactions.push(item);
+    }
+  }
+  return { transactions, duplicates };
+}

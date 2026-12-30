@@ -11,3 +11,17 @@ export function buildKnowledgeFallback(sources = []) {
     : passage;
   return `Here's the relevant guidance I found: ${concise}\n\nThis is a summary of the linked ${lead.source || "reference"} material, not personalised financial advice. You can enable on-device AI for a more conversational response.`;
 }
+
+export function localConversationReply(question) {
+  const text = String(question || "").trim().toLowerCase().replace(/[.!?,]+$/g, "");
+  if (/^(hi|hii+|hello|hey|heyy+|hiya|yo|good morning|good afternoon|good evening)$/.test(text)) {
+    return "Hey! 👋 I'm here. You can ask me about your budget, spending, saving, or Indian payment safety. I can also help prepare expense and budget changes for you to review.";
+  }
+  if (/^(thanks|thank you|thankyou|thx)$/.test(text)) {
+    return "You're welcome! 😊 What would you like to work on next?";
+  }
+  if (/^(who are you|what are you)$/.test(text)) {
+    return "I'm Opesora, your student-friendly money companion. I can explain financial topics, help review your budget, and prepare changes for your approval.";
+  }
+  return null;
+}

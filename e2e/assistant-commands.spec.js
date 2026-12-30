@@ -48,3 +48,25 @@ test("assistant reports a missing expense edit without crashing", async ({ page 
   await expect(page.getByText(/couldn't find exactly one expense titled/i)).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
+
+test("assistant calculates private spending in the Other category", async ({ page }) => {
+  await openAssistant(page);
+  await page.getByRole("textbox", { name: "Ask Opesora" }).fill("add expense miscellaneous for ₹75 in other");
+  await page.getByRole("button", { name: "Send message" }).click();
+
+  await expect(page.getByPlaceholder("e.g. Lunch, bus pass...")).toHaveValue("miscellaneous");
+  await expect(page.getByRole("combobox", { name: "Category" })).toHaveValue("Other");
+  await page.getByRole("button", { name: /save expense/i }).click();
+
+  // Saving a draft returns to Overview and unmounts the assistant; reopen it
+  // so the next question runs against the newly saved expense.
+  const assistantNavigation = page.viewportSize().width <= 640
+    ? page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "AI" })
+    : page.locator(".sidebar").getByRole("button", { name: "AI assistant" });
+  await assistantNavigation.click();
+  await expect(page.getByRole("heading", { name: "Ask away." })).toBeVisible();
+
+  await page.getByRole("textbox", { name: "Ask Opesora" }).fill("how much did I spend on other?");
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(page.getByText(/recorded other expenses total ₹75[.]00 across 1 entries/i)).toBeVisible();
+});
